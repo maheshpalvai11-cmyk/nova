@@ -1,6 +1,11 @@
 import { supabase } from '../config/supabase';
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3001/api';
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
+const isLocalApiInProduction = import.meta.env.PROD
+  && /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/i.test(configuredApiBaseUrl ?? '');
+const apiBaseUrl = !configuredApiBaseUrl || isLocalApiInProduction
+  ? '/api'
+  : configuredApiBaseUrl;
 
 export class ApiError extends Error {
   constructor(message: string, public readonly status: number) {

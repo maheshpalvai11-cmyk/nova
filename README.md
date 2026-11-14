@@ -44,7 +44,7 @@ NOVA is a responsive learning workspace for student roadmaps, daily lessons, AI 
    npm run dev
    ```
 
-   The frontend uses port `5173`; the API uses port `3001`. `VITE_API_BASE_URL` defaults to `http://localhost:3001/api`.
+   The frontend uses port `5173`; the API uses port `3001`. The Vite development server proxies `/api` requests to the local API.
 
 7. Check the API at `http://localhost:3001/api/health`.
 
@@ -56,7 +56,7 @@ If Supabase or Gemini credentials are not yet available, the application and API
 | --- | --- | --- |
 | `VITE_SUPABASE_URL` | Client | Supabase project URL |
 | `VITE_SUPABASE_ANON_KEY` | Client | Public Supabase anon/publishable key |
-| `VITE_API_BASE_URL` | Client | API base URL |
+| `VITE_API_BASE_URL` | Client | API base URL (defaults to `/api`; local Vite and Vercel route API requests) |
 | `PORT` | Server | API listen port (default `3001`) |
 | `CLIENT_ORIGIN` | Server | Exact allowed browser origin |
 | `SUPABASE_URL` | Server | Supabase project URL |
@@ -84,7 +84,7 @@ Import the repository into Vercel, keep the repository root as the project root,
 - Build command: `npm run build --workspace client`
 - Output directory: `client/dist`
 - Install command: `npm install`
-- Client environment variables listed above, using the deployed API URL.
+- Client Supabase environment variables listed above. `vercel.json` forwards `/api` requests to `https://nova-api.onrender.com`; if the Render service uses a different hostname, update that rewrite or set `VITE_API_BASE_URL` to the deployed API's `/api` URL.
 
 The root `vercel.json` rewrites application routes to the Vite SPA entry point.
 
@@ -96,7 +96,7 @@ Create a Node web service from the repository root using `render.yaml` or equiva
 - Start: `npm run start --workspace server`
 - Set `PORT`, `CLIENT_ORIGIN`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GEMINI_API_KEY`, and `GEMINI_MODEL` in the Render dashboard.
 
-Set the client `VITE_API_BASE_URL` to the deployed API's `/api` URL and allow the deployed frontend origin in `CLIENT_ORIGIN`.
+Allow the deployed frontend origin in `CLIENT_ORIGIN`. If the client uses a direct API URL instead of the Vercel rewrite, set `VITE_API_BASE_URL` to the deployed API's `/api` URL.
 
 ## Security notes
 
