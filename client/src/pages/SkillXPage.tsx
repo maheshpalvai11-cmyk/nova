@@ -197,7 +197,24 @@ export function SkillXPage() {
     <div className="skillx-banner"><span className="skillx-banner-icon"><UsersRound size={20} /></span><div><strong>Good things happen when we learn together.</strong><p>Be kind, be curious, and share what’s working for you.</p></div><span className="skillx-banner-decoration">✦</span></div>
     <section className="skillx-section">
       <div className="section-title-row"><div><p className="eyebrow">YOUR NEXT STUDY BUDDY</p><h2>Meet curious learners</h2></div><div className="search-field"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search students or skills" /></div></div>
-      {filteredStudents.length ? <div className="student-grid">{filteredStudents.slice(0, 6).map((student) => <Card className="student-card" key={student.userId}><div className="student-card-top"><span className="student-avatar">{student.avatarUrl ? <img src={student.avatarUrl} alt="" /> : student.displayName.slice(0, 1).toUpperCase()}</span><button className="button button-secondary connect-button" onClick={() => void perform('/skillx/connections', 'POST', { addresseeId: student.userId })}>Connect <ArrowRight size={14} /></button></div><h3>{student.displayName}</h3><p className="student-bio">{student.bio || 'Curious about learning and sharing new ideas.'}</p><div className="student-skills">{student.skills.slice(0, 4).map((skill) => <span className={`skill-tag skill-${skill.type}`} key={`${skill.type}-${skill.name}`}>{skill.type === 'offered' ? 'Can share' : 'Learning'} · {skill.name}</span>)}</div></Card>)}</div> : <Card><EmptyState title="No learners match just yet"><p>Try a different search or check back as more students join NOVA.</p></EmptyState></Card>}
+      {filteredStudents.length ? <div className="student-grid">{filteredStudents.slice(0, 6).map((student) => {
+        const connStatus = connections?.find((c) => c.otherId === student.userId)?.status;
+        return <Card className="student-card" key={student.userId}>
+          <div className="student-card-top">
+            <span className="student-avatar">{student.avatarUrl ? <img src={student.avatarUrl} alt="" /> : student.displayName.slice(0, 1).toUpperCase()}</span>
+            {connStatus === 'accepted' ? (
+              <span className="connection-status">Connected</span>
+            ) : connStatus === 'pending' ? (
+              <span className="connection-status">Pending</span>
+            ) : (
+              <button className="button button-secondary connect-button" onClick={() => void perform('/skillx/connections', 'POST', { addresseeId: student.userId })}>Connect <ArrowRight size={14} /></button>
+            )}
+          </div>
+          <h3>{student.displayName}</h3>
+          <p className="student-bio">{student.bio || 'Curious about learning and sharing new ideas.'}</p>
+          <div className="student-skills">{student.skills.slice(0, 4).map((skill) => <span className={`skill-tag skill-${skill.type}`} key={`${skill.type}-${skill.name}`}>{skill.type === 'offered' ? 'Can share' : 'Learning'} · {skill.name}</span>)}</div>
+        </Card>;
+      })}</div> : <Card><EmptyState title="No learners match just yet"><p>Try a different search or check back as more students join NOVA.</p></EmptyState></Card>}
     </section>
     {connections?.length ? <section className="skillx-section">
       <div className="section-title-row"><div><p className="eyebrow">LEARNERS IN YOUR CIRCLE</p><h2>Connections & exchanges</h2></div></div>

@@ -210,7 +210,12 @@ skillxRouter.post('/connections', asyncHandler(async (request, response) => {
       response.json({ success: true, data: unwrapDatabaseResult(accepted) });
       return;
     }
-    throw new HttpError(409, 'A connection request is already waiting for a response.');
+    response.status(200).json({
+      success: true,
+      data: connection,
+      message: 'A connection request is already waiting for a response.',
+    });
+    return;
   }
   const result = await client.from('student_connections')
     .insert({ requester_id: userId, addressee_id: addresseeId })
@@ -308,11 +313,20 @@ skillxRouter.post('/groups/:groupId/join', asyncHandler(async (request, response
     console.error('Group membership lookup failed:', existingResult.error.message);
     throw new HttpError(500, 'Group membership could not be checked.');
   }
-  if (existingResult.data?.status === 'active') {
-    response.json({ success: true, data: { groupId: group.id, joined: true } });
+  if (existingResult.data) {
+    if (existingResult.data.status === 'active') {
+      response.json({ success: true, data: { groupId: group.id, joined: true } });
+      return;
+    }
+    const activated = await client.from('group_members')
+      .update({ status: 'active' })
+      .eq('group_id', group.id)
+      .eq('user_id', response.locals.userId)
+      .select('group_id, status')
+      .single();
+    response.json({ success: true, data: { groupId: group.id, joined: true, status: unwrapDatabaseResult(activated).status } });
     return;
   }
-  if (existingResult.data) throw new HttpError(409, 'Your membership request is not active.');
   const result = await client.from('group_members')
     .insert({ group_id: group.id, user_id: response.locals.userId, role: 'member', status: 'active' })
     .select('group_id, status')

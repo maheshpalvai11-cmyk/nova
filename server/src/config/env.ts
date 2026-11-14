@@ -15,7 +15,7 @@ const rawEnv = {
   CLIENT_ORIGIN: process.env.CLIENT_ORIGIN,
   SUPABASE_URL: process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '',
   SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '',
-  GEMINI_API_KEY: process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY,
+  GEMINI_API_KEY: process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.GOOGLE_GENAI_API_KEY,
   GEMINI_MODEL: process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite',
 };
 
