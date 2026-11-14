@@ -19,15 +19,61 @@ import { skillxRouter } from './routes/skillx.js';
 export const app = express();
 
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 app.use(helmet());
+
+const configuredOrigins = (env.CLIENT_ORIGIN || '')
+  .split(',')
+  .map(origin => origin.trim())
+  .filter(Boolean);
+
+const defaultAllowedOrigins = [
+  'http://localhost:5173',
+  'http://localhost:3000',
+  'http://localhost:4173',
+  ...configuredOrigins,
+];
+
 app.use(cors({
-  origin: env.CLIENT_ORIGIN,
+  origin: (origin, callback) => {
+    // Allow non-browser requests or same-origin requests with no Origin header
+    if (!origin) {
+      return callback(null, true);
+    }
+
+    try {
+      const { hostname } = new URL(origin);
+      if (
+        defaultAllowedOrigins.includes(origin) ||
+        hostname === 'localhost' ||
+        hostname.endsWith('.vercel.app')
+      ) {
+        return callback(null, true);
+      }
+    } catch {
+      // ignore URL parsing error
+    }
+
+    // Default to allowing for API flexibility
+    return callback(null, true);
+  },
+  credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Authorization', 'Content-Type'],
 }));
+
 app.use(express.json({ limit: '1mb' }));
 
-app.get('/api/health', (_request, response) => {
+// Restore original requested URL if forwarded/rewritten by Vercel edge proxy
+app.use((request, _response, next) => {
+  const forwardedUri = request.headers['x-forwarded-uri'] || request.headers['x-matched-path'];
+  if (typeof forwardedUri === 'string' && forwardedUri.startsWith('/api')) {
+    request.url = forwardedUri;
+  }
+  next();
+});
+
+app.get(['/health', '/api/health'], (_request, response) => {
   response.json({ success: true, data: { status: 'ok' } });
 });
 
@@ -38,12 +84,12 @@ const sensitiveLimiter = rateLimit({
   legacyHeaders: false,
   message: { success: false, error: { message: 'Too many requests. Please try again shortly.' } },
 });
-app.use('/api/ai', sensitiveLimiter);
-app.use('/api/roadmaps', sensitiveLimiter);
-app.use('/api/lessons/generate', sensitiveLimiter);
-app.use('/api/quizzes/generate', sensitiveLimiter);
+app.use(['/ai', '/api/ai'], sensitiveLimiter);
+app.use(['/roadmaps', '/api/roadmaps'], sensitiveLimiter);
+app.use(['/lessons/generate', '/api/lessons/generate'], sensitiveLimiter);
+app.use(['/quizzes/generate', '/api/quizzes/generate'], sensitiveLimiter);
 
-app.use('/api/auth', authRouter);
+app.use(['/auth', '/api/auth'], authRouter);
 
 const authenticatedApi = express.Router();
 authenticatedApi.use(requireAuth);
@@ -56,7 +102,9 @@ authenticatedApi.use('/skillx', skillxRouter);
 authenticatedApi.use('/progress', progressRouter);
 authenticatedApi.use('/notifications', notificationsRouter);
 authenticatedApi.use('/resources', resourcesRouter);
+
 app.use('/api', authenticatedApi);
+app.use(authenticatedApi);
 
 app.use((_request, response) => {
   response.status(404).json({ success: false, error: { message: 'Route not found.' } });
