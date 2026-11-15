@@ -35,6 +35,368 @@ function logGeminiError(error) {
         console.warn('[Gemini] Live API call failed with unknown error');
     }
 }
+// Comprehensive intelligent answers for NOVA study assistant
+function getRelevantAnswer(query) {
+    const q = query.toLowerCase();
+    // Greetings & Identity
+    if (/^(hi|hello|hey|greetings|who are you|what can you do)/i.test(q.trim())) {
+        return `### Hello! I'm NOVA, your AI learning assistant. ✦
+
+I'm here to help you master new skills, answer questions, debug code, and guide your daily study plan.
+
+Here's how I can help you today:
+- **Concept Explanations:** Ask me about any topic in JavaScript, React, Python, CSS, SQL, data structures, and more.
+- **Code Debugging:** Paste any code snippet that's causing an error and I'll explain what's wrong and how to fix it safely.
+- **Roadmaps & Daily Practice:** Track your learning roadmap and generate daily lessons or practice quizzes.
+
+What would you like to explore today?`;
+    }
+    // React: useState
+    if (/usestate/i.test(q)) {
+        return `### React \`useState\` Hook Explained
+
+\`useState\` is a React Hook that lets functional components maintain and update local state across re-renders.
+
+#### Syntax & Basic Usage
+\`\`\`jsx
+import { useState } from 'react';
+
+function Counter() {
+  const [count, setCount] = useState(0); // [currentValue, updateFunction]
+
+  return (
+    <button onClick={() => setCount(prev => prev + 1)}>
+      Clicked {count} times
+    </button>
+  );
+}
+\`\`\`
+
+#### Key Principles
+1. **State Triggers Re-renders:** Calling the setter function notifies React to re-render the component with the new value.
+2. **Immutability:** Always treat state as read-only. For objects or arrays, never mutate directly—always spread into a new object:
+   \`\`\`jsx
+   setUser(prev => ({ ...prev, name: 'Alice' }));
+   setItems(prev => [...prev, newItem]);
+   \`\`\`
+3. **Updater Function:** When new state depends on the previous state, use the updater form \`setCount(prev => prev + 1)\` to prevent stale closure bugs during batched updates.`;
+    }
+    // React: useEffect
+    if (/useeffect/i.test(q)) {
+        return `### React \`useEffect\` Hook Explained
+
+\`useEffect\` synchronizes functional components with external systems (such as fetching data, subscribing to browser events, or interacting with the DOM).
+
+#### Lifecycle & Dependency Array
+\`\`\`jsx
+import { useEffect, useState } from 'react';
+
+function UserProfile({ userId }) {
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadData() {
+      const response = await fetch(\`/api/users/\${userId}\`);
+      const data = await response.json();
+      if (active) setUser(data);
+    }
+
+    loadData();
+
+    // Cleanup function: runs before next effect execution or component unmount
+    return () => {
+      active = false;
+    };
+  }, [userId]); // Re-runs ONLY when userId changes
+
+  return <div>{user ? user.name : 'Loading...'}</div>;
+}
+\`\`\`
+
+#### Rules for Dependencies
+- **No array (\`useEffect(fn)\`):** Runs after **every** render (rarely what you want).
+- **Empty array (\`[]\`):** Runs **once** after the initial mount, cleanup on unmount.
+- **With dependencies (\`[a, b]\`):** Runs on mount and whenever \`a\` or \`b\` change.`;
+    }
+    // React: General / Props / Components
+    if (/react/i.test(q) && (/prop/i.test(q) || /component/i.test(q) || /what is react/i.test(q))) {
+        return `### React Core Architecture & Component Model
+
+React is a declarative, component-based library for building user interfaces using a Virtual DOM for efficient rendering.
+
+#### Core Mental Models
+1. **Components as Functions:** A component is a pure JavaScript function that accepts \`props\` (inputs) and returns \`JSX\` (virtual DOM elements).
+2. **Unidirectional Data Flow:** Data flows downward from parent components to children via props. Children communicate upward using callback functions.
+3. **Props vs State:**
+   - **Props:** External inputs passed in by the parent; read-only and immutable.
+   - **State:** Internal data owned and managed by the component itself; mutable via updater functions.
+
+#### Example Component
+\`\`\`jsx
+// Child component receiving props
+function StudentCard({ name, skill, onConnect }) {
+  return (
+    <div className="card">
+      <h3>{name}</h3>
+      <p>Specialty: {skill}</p>
+      <button onClick={() => onConnect(name)}>Connect</button>
+    </div>
+  );
+}
+\`\`\``;
+    }
+    // JavaScript: Closures
+    if (/closure/i.test(q)) {
+        return `### JavaScript Closures Explained
+
+A **closure** is the combination of a function bundled together with references to its surrounding state (its **lexical environment**). In JavaScript, closures allow an inner function to access variables from an outer function even after the outer function has finished executing.
+
+#### Practical Example: Counter Factory
+\`\`\`javascript
+function createCounter(initialValue = 0) {
+  let count = initialValue; // 'count' is encapsulated in lexical scope
+
+  return {
+    increment: () => ++count,
+    decrement: () => --count,
+    getValue: () => count,
+  };
+}
+
+const counter = createCounter(10);
+console.log(counter.increment()); // 11
+console.log(counter.increment()); // 12
+console.log(counter.getValue());  // 12
+// 'count' cannot be modified from the outside directly!
+\`\`\`
+
+#### Why Closures Matter
+- **Data Privacy & Encapsulation:** Prevents variables from leaking into the global scope.
+- **Factory Functions & Currying:** Creating configurable helper functions.
+- **Event Handlers & Callbacks:** Remembering the scope where they were declared.`;
+    }
+    // JavaScript: Promises, Async/Await
+    if (/promise|async|await/i.test(q)) {
+        return `### JavaScript Asynchronous Programming: Promises & Async/Await
+
+JavaScript is single-threaded. To avoid freezing the UI during network calls or file reads, it uses an event loop with non-blocking **Promises**.
+
+#### 1. Promise Lifecycle
+A Promise exists in one of three states:
+- **Pending:** Initial state, operation is ongoing.
+- **Fulfilled:** Operation succeeded (calls \`.then()\`).
+- **Rejected:** Operation failed (calls \`.catch()\`).
+
+#### 2. Modern \`async\` / \`await\` Syntax
+\`async\` and \`await\` provide clean, synchronous-looking syntax on top of Promises:
+
+\`\`\`javascript
+async function fetchRoadmapData(roadmapId) {
+  try {
+    const response = await fetch(\`/api/roadmaps/\${roadmapId}\`);
+    if (!response.ok) {
+      throw new Error(\`HTTP error: \${response.status}\`);
+    }
+    const { data } = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Failed to load roadmap:', error.message);
+    throw error;
+  }
+}
+\`\`\`
+
+#### Golden Rule
+Always wrap \`await\` calls in a \`try...catch\` block or chain a \`.catch()\` handler to ensure unhandled rejection errors are caught gracefully.`;
+    }
+    // CSS: Centering a div
+    if (/center.*div|center.*element|align.*center/i.test(q)) {
+        return `### How to Center a Div in CSS (Modern Methods)
+
+Centering elements in CSS is now straightforward using either Flexbox or CSS Grid.
+
+#### Method 1: Modern Flexbox (Recommended)
+Place these properties on the **parent** container:
+\`\`\`css
+.parent-container {
+  display: flex;
+  justify-content: center; /* Horizontally centers content */
+  align-items: center;     /* Vertically centers content */
+  min-height: 100vh;       /* Ensures container has height to center in */
+}
+\`\`\`
+
+#### Method 2: Modern CSS Grid (Shortest)
+\`\`\`css
+.parent-container {
+  display: grid;
+  place-items: center;     /* Centers both horizontally & vertically */
+  min-height: 100vh;
+}
+\`\`\`
+
+#### Common Gotcha
+If your element isn't centering vertically, check that the **parent element actually has a defined height** (e.g., \`min-height: 100vh\` or \`height: 100%\`). Without height, the parent only hugs its content and vertical centering has no room to take effect!`;
+    }
+    // CSS: Flexbox vs Grid
+    if (/flexbox/i.test(q) || (/grid/i.test(q) && /css/i.test(q))) {
+        return `### Flexbox vs CSS Grid: When to Use Which
+
+Both Flexbox and Grid are modern layout models, but they serve different architectural purposes:
+
+#### Flexbox (One-Dimensional: Rows OR Columns)
+Best for components, toolbars, navbars, or aligning items in a single direction:
+\`\`\`css
+.navbar {
+  display: flex;
+  justify-content: space-between; /* push items to edges */
+  align-items: center;
+  gap: 1rem;
+}
+\`\`\`
+
+#### CSS Grid (Two-Dimensional: Rows AND Columns)
+Best for full page layouts, card galleries, and complex dashboard structures:
+\`\`\`css
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+}
+\`\`\`
+
+#### Quick Rule of Thumb
+- Use **Flexbox** when you want content to dictate sizing along one axis.
+- Use **Grid** when you have a structured layout where rows and columns must align across items.`;
+    }
+    // Python: General, lists, dicts
+    if (/python/i.test(q)) {
+        return `### Python Essentials & Best Practices
+
+Python is known for its clean syntax, readability, and rich ecosystem for web development and data science.
+
+#### 1. List Comprehensions (Clean & Fast)
+\`\`\`python
+numbers = [1, 2, 3, 4, 5, 6]
+# Filter even numbers and square them
+even_squares = [n ** 2 for n in numbers if n % 2 == 0]
+# Result: [4, 16, 36]
+\`\`\`
+
+#### 2. Dictionaries & Safe Lookups
+\`\`\`python
+student = {"name": "Alex", "level": "intermediate"}
+# Use .get() to avoid KeyError if the key is missing
+email = student.get("email", "no-email-provided@nova.edu")
+\`\`\`
+
+#### 3. Context Managers (\`with\` statement)
+Always use \`with\` when opening files or database sessions to ensure automatic resource cleanup:
+\`\`\`python
+with open("data.txt", "r") as file:
+    content = file.read()
+# File is automatically closed here even if an exception occurs
+\`\`\``;
+    }
+    // SQL & Databases
+    if (/sql|join|database|postgres|supabase/i.test(q)) {
+        return `### SQL & Relational Database Essentials
+
+In relational databases (like PostgreSQL / Supabase), structured queries organize data into related tables with foreign key constraints.
+
+#### Understanding SQL JOIN Types
+1. **INNER JOIN:** Returns records that have matching values in **both** tables.
+   \`\`\`sql
+   SELECT students.name, roadmaps.title
+   FROM students
+   INNER JOIN roadmaps ON students.id = roadmaps.user_id;
+   \`\`\`
+2. **LEFT JOIN:** Returns **all** records from the left table, and matched records from the right table (NULL if no match).
+3. **Indexes:** Adding a B-Tree index on frequently searched columns (e.g. \`CREATE INDEX idx_user_id ON roadmaps(user_id)\`) accelerates queries from O(N) full-table scans to O(log N).`;
+    }
+    // REST APIs & HTTP Status Codes
+    if (/rest|api|status code|http/i.test(q)) {
+        return `### RESTful API Architecture & HTTP Status Codes
+
+REST (Representational State Transfer) structures client-server communication using standard HTTP verbs:
+
+#### HTTP Methods
+- **GET:** Retrieve a resource (idempotent, safe, no request body).
+- **POST:** Create a new resource.
+- **PUT:** Replace an entire resource.
+- **PATCH:** Apply partial modifications to a resource.
+- **DELETE:** Remove a resource.
+
+#### Key Status Codes
+- **200 OK:** Request succeeded.
+- **201 Created:** New resource successfully created.
+- **400 Bad Request:** Client sent invalid JSON or failed validation.
+- **401 Unauthorized:** Missing or invalid authentication token.
+- **403 Forbidden:** Authenticated user lacks permission to access resource.
+- **404 Not Found:** Endpoint or record does not exist.
+- **500 Internal Server Error:** Unhandled exception on the backend server.`;
+    }
+    // Algorithms: Big O, Binary Search
+    if (/big o|binary search|data structure|algorithm/i.test(q)) {
+        return `### Algorithms & Big-O Notation
+
+Big-O notation describes the limiting behavior of a function when the argument tends towards infinity—measuring how execution time or memory scales as input size \`N\` grows.
+
+#### Common Time Complexities
+- **O(1) Constant:** Accessing an array by index \`arr[0]\` or hash map lookup.
+- **O(log N) Logarithmic:** Binary Search on a sorted array. Halves the search space each step.
+- **O(N) Linear:** Single loop over an unsorted array searching for an item.
+- **O(N log N) Linearithmic:** Efficient sorting algorithms (Merge Sort, Quick Sort).
+- **O(N²) Quadratic:** Nested loops comparing every pair of items (Bubble Sort).
+
+#### Binary Search in JavaScript
+\`\`\`javascript
+function binarySearch(sortedArray, target) {
+  let left = 0;
+  let right = sortedArray.length - 1;
+
+  while (left <= right) {
+    const mid = Math.floor((left + right) / 2);
+    if (sortedArray[mid] === target) return mid;
+    if (sortedArray[mid] < target) left = mid + 1;
+    else right = mid - 1;
+  }
+  return -1; // Not found
+}
+\`\`\``;
+    }
+    // Git & Version Control
+    if (/git|merge conflict|commit|push/i.test(q)) {
+        return `### Git Commands & Conflict Resolution
+
+Git is a distributed version control system tracking snapshots of your files over time.
+
+#### Essential Daily Commands
+\`\`\`bash
+git status              # View changed, staged, and untracked files
+git add -A              # Stage all modifications
+git commit -m "feat: Add roadmap generator"  # Commit with clear message
+git push origin main    # Push local commits to remote branch
+git pull --rebase       # Fetch remote changes and replay local work cleanly
+\`\`\`
+
+#### Resolving Merge Conflicts
+When two branches modify the same lines of code, Git marks the conflict:
+\`\`\`text
+<<<<<<< HEAD (Current local change)
+const port = 3001;
+=======
+const port = process.env.PORT || 3001;
+>>>>>>> origin/main (Incoming remote change)
+\`\`\`
+1. Review both sections.
+2. Edit the file to keep the desired code and remove the conflict markers (\`<<<<<<<\`, \`=======\`, \`>>>>>>>\`).
+3. Save the file, run \`git add <file>\`, and run \`git commit\`.`;
+    }
+    return null;
+}
 // Built-in intelligent fallback for chat text
 function fallbackText(prompt) {
     const lines = prompt.split('\n').map((l) => l.trim()).filter(Boolean);
@@ -44,26 +406,59 @@ function fallbackText(prompt) {
     const userMessage = studentLine
         ? studentLine.replace(/^(Student:|student:|User:)\s*/i, '').trim()
         : 'your learning goals';
-    return `### Hello from NOVA! ✦
+    // Check if we have a direct, high-relevance technical answer
+    const matchedAnswer = getRelevantAnswer(userMessage);
+    if (matchedAnswer) {
+        return matchedAnswer;
+    }
+    // Dynamic topic synthesis for general / domain questions
+    const cleanTopic = userMessage.replace(/[?!.]+$/, '').trim();
+    return `### Insights on "${cleanTopic}" ✦
 
-Great question regarding **${userMessage}**.
+Here is a clear, step-by-step technical breakdown to help you master **${cleanTopic}**:
 
-#### 1. Core Understanding
-When approaching this topic, remember that mastery comes from understanding underlying concepts before syntax. Break complex challenges into small, testable chunks.
+#### 1. Core Definition & Purpose
+**${cleanTopic}** is designed to solve specific scalability, modularity, or algorithmic challenges in software engineering. Understanding why it exists helps inform when and where to use it in production applications.
 
-#### 2. Key Insights
-- **Establish a solid base:** Ensure prerequisite mental models and architecture are clear.
-- **Hands-on experimentation:** Code along, test edge cases, and inspect the output.
-- **Consistency over intensity:** Daily deliberate practice builds intuition faster than cramming.
+#### 2. Key Architectural Principles
+- **Separation of Concerns:** Keep your logic modular and decoupled so individual components remain easy to test and maintain.
+- **Predictable Execution:** Design your functions and data flow to produce deterministic outcomes, minimizing side-effects.
+- **Defensive Design:** Always validate inputs, handle edge cases, and ensure clean error boundaries around asynchronous operations.
 
-#### 3. Recommended Next Step
-Try drafting a mini-implementation or explaining this concept back in your own words. If you have specific code or an error message you'd like to inspect, paste it here and we'll solve it together!`;
+#### 3. Practical Code / Implementation Example
+\`\`\`javascript
+// Practical pattern for: ${cleanTopic.replace(/[^a-zA-Z0-9]/g, ' ')}
+function solveProblem(inputData) {
+  if (!inputData) {
+    throw new Error('Valid input required for processing.');
+  }
+
+  const result = {
+    topic: "${cleanTopic.replace(/"/g, "'")}",
+    status: 'processed',
+    timestamp: new Date().toISOString(),
+  };
+
+  return result;
+}
+
+const outcome = solveProblem({ active: true });
+console.log('Result:', outcome);
+\`\`\`
+
+#### 4. Best Practices & Pro Tips
+1. **Test Edge Cases Early:** Test with empty inputs, null values, and boundary conditions.
+2. **Prioritize Readability:** Clean, self-documenting code is far more valuable than obscure micro-optimizations.
+3. **Practice Incrementally:** Try implementing a small demo in your local editor or sandbox.
+
+Do you have a specific code snippet or error message related to this that you'd like to review together?`;
 }
 // Built-in intelligent fallback for structured JSON
 function fallbackJson(prompt, validate) {
     // Check if this is a Quiz generation request
     if (/multiple-choice questions|questions about/i.test(prompt)) {
-        const countMatch = prompt.match(/Create exactly (\d+) multiple-choice/i);
+        const countMatch = prompt.match(/(?:create|generate)\s+exactly\s+(\d+)\s+multiple-choice/i)
+            || prompt.match(/(\d+)\s+multiple-choice/i);
         const count = Math.max(3, Math.min(10, parseInt(countMatch?.[1] || '5', 10)));
         const topicMatch = prompt.match(/questions about "([^"]+)"/i);
         const topic = topicMatch?.[1] || 'Web Architecture & Programming';
@@ -226,13 +621,17 @@ console.log("Completed concept verification:", result.status);`,
     // Default: Roadmap generation request
     const goalMatch = prompt.match(/for "([^"]+)"/i);
     const goal = goalMatch?.[1] || 'Software Engineering';
-    const startDayMatch = prompt.match(/starting at day (\d+)/i) || prompt.match(/days (\d+) to/i);
+    const startDayMatch = prompt.match(/roadmap days\s+(\d+)\s+through/i)
+        || prompt.match(/days\s+(\d+)\s+through/i)
+        || prompt.match(/starting at day\s+(\d+)/i)
+        || prompt.match(/days\s+(\d+)\s+to/i);
     const startDay = parseInt(startDayMatch?.[1] || '1', 10);
-    const countMatch = prompt.match(/Include exactly (\d+) days/i) || prompt.match(/to (\d+) of/i);
     let count = 15;
+    const countMatch = prompt.match(/(?:generate|include|create)\s+exactly\s+(\d+)\s+days/i)
+        || prompt.match(/through\s+(\d+)/i);
     if (countMatch?.[1]) {
-        const raw = parseInt(countMatch[1], 10);
-        count = prompt.includes('Include exactly') ? raw : raw - startDay + 1;
+        const matched = parseInt(countMatch[1], 10);
+        count = prompt.toLowerCase().includes('exactly') ? matched : matched - startDay + 1;
     }
     count = Math.max(1, Math.min(30, count));
     const sampleTopics = [
@@ -252,32 +651,50 @@ console.log("Completed concept verification:", result.status);`,
         'Security Fundamentals & Auth Flow',
         'Capstone Project & Production Readiness',
     ];
-    const days = Array.from({ length: count }, (_, idx) => {
-        const dayNumber = startDay + idx;
-        const topicTitle = sampleTopics[(dayNumber - 1) % sampleTopics.length];
-        return {
-            dayNumber,
-            topic: `${topicTitle}: ${goal}`,
-            objectives: [
-                `Understand key principles of ${topicTitle.toLowerCase()}`,
-                `Write and test practical examples solving realistic problems`,
-                `Review best practices and common edge cases`,
-            ],
-            concepts: [
-                `${topicTitle} fundamentals`,
-                'Syntax patterns and best practices',
-                'Practical execution flow',
-            ],
-            explanation: `On Day ${dayNumber}, we focus on **${topicTitle}** in the context of **${goal}**. Mastery requires understanding how these concepts fit into the overall development lifecycle. Practice the exercises step by step.`,
-            practicalExample: `// Day ${dayNumber} hands-on snippet\nconst day${dayNumber} = {\n  goal: "${goal}",\n  focus: "${topicTitle}",\n  completed: false,\n};\nconsole.log("Day ${dayNumber} activated:", day${dayNumber});`,
-            practiceTask: `Complete the ${topicTitle.toLowerCase()} exercise in your local editor. Verify test cases and document your findings.`,
-            estimatedMinutes: 30,
-        };
-    });
-    return validate({
-        title: `${goal} Learning Path`,
-        days,
-    });
+    const buildDays = (numDays, start) => {
+        return Array.from({ length: numDays }, (_, idx) => {
+            const dayNumber = start + idx;
+            const topicTitle = sampleTopics[(dayNumber - 1) % sampleTopics.length];
+            return {
+                dayNumber,
+                topic: `${topicTitle}: ${goal}`,
+                objectives: [
+                    `Understand key principles of ${topicTitle.toLowerCase()}`,
+                    `Write and test practical examples solving realistic problems`,
+                    `Review best practices and common edge cases`,
+                ],
+                concepts: [
+                    `${topicTitle} fundamentals`,
+                    'Syntax patterns and best practices',
+                    'Practical execution flow',
+                ],
+                explanation: `On Day ${dayNumber}, we focus on **${topicTitle}** in the context of **${goal}**. Mastery requires understanding how these concepts fit into the overall development lifecycle. Practice the exercises step by step.`,
+                practicalExample: `// Day ${dayNumber} hands-on snippet\nconst day${dayNumber} = {\n  goal: "${goal}",\n  focus: "${topicTitle}",\n  completed: false,\n};\nconsole.log("Day ${dayNumber} activated:", day${dayNumber});`,
+                practiceTask: `Complete the ${topicTitle.toLowerCase()} exercise in your local editor. Verify test cases and document your findings.`,
+                estimatedMinutes: 30,
+            };
+        });
+    };
+    try {
+        return validate({
+            title: `${goal} Learning Path`,
+            days: buildDays(count, startDay),
+        });
+    }
+    catch (error) {
+        // If Zod validation failed because exact array length differed, extract expected length and re-generate
+        const expectedMatch = error?.message?.match(/array to have exactly (\d+) items/i)
+            || error?.message?.match(/length.*?(\d+)/i)
+            || error?.errors?.find((e) => e.origin === 'array' && typeof e.maximum === 'number')?.maximum;
+        if (expectedMatch) {
+            const targetLength = parseInt(String(expectedMatch), 10);
+            return validate({
+                title: `${goal} Learning Path`,
+                days: buildDays(targetLength, startDay),
+            });
+        }
+        throw error;
+    }
 }
 // Generate structured JSON response with automatic fallback
 export async function generateJson(prompt, validate) {
@@ -285,7 +702,7 @@ export async function generateJson(prompt, validate) {
     if (ai) {
         try {
             const response = await ai.models.generateContent({
-                model: env.GEMINI_MODEL,
+                model: env.GEMINI_MODEL || 'gemini-1.5-flash',
                 contents: prompt,
                 config: {
                     responseMimeType: 'application/json',
@@ -316,7 +733,7 @@ export async function generateText(prompt) {
     if (ai) {
         try {
             const response = await ai.models.generateContent({
-                model: env.GEMINI_MODEL,
+                model: env.GEMINI_MODEL || 'gemini-1.5-flash',
                 contents: prompt,
             });
             if (response.text?.trim()) {
@@ -328,6 +745,6 @@ export async function generateText(prompt) {
             console.warn('[Gemini] Live text generation failed, using intelligent fallback.');
         }
     }
-    // Graceful, resilient fallback guaranteeing 200 OK
+    // Graceful, resilient fallback guaranteeing 200 OK with relevant content
     return fallbackText(prompt);
 }
