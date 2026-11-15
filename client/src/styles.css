@@ -1076,3 +1076,153 @@ h1, h2, h3 { font-family: 'Plus Jakarta Sans', sans-serif; color: var(--ink); le
   .quiz-navigation .button { padding: 0 12px; }
   .result-actions { align-items: stretch; flex-direction: column; }
 }
+
+/* ==========================================================================
+   Interactive Box-Type Custom Cursor
+   ========================================================================== */
+.nova-cursor-root {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none !important;
+  z-index: 999999;
+  user-select: none;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.nova-cursor-root.is-visible {
+  opacity: 1;
+}
+
+.nova-cursor-dot {
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 6px;
+  height: 6px;
+  background-color: var(--brand);
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform;
+  box-shadow: 0 0 6px rgba(121, 11, 19, 0.45);
+  transition: transform 0.18s ease, background-color 0.2s ease, opacity 0.18s ease;
+}
+
+.nova-cursor-root.is-dark .nova-cursor-dot {
+  background-color: #fff0dc;
+  box-shadow: 0 0 8px rgba(255, 240, 220, 0.7);
+}
+
+.nova-cursor-box {
+  position: absolute;
+  top: -14px;
+  left: -14px;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid rgba(121, 11, 19, 0.45);
+  border-radius: 7px;
+  background-color: rgba(121, 11, 19, 0.02);
+  pointer-events: none;
+  will-change: transform, width, height, top, left;
+  transition: width 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              height 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              top 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              left 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.2s ease,
+              background-color 0.2s ease,
+              box-shadow 0.2s ease,
+              border-radius 0.2s ease;
+}
+
+.box-corner {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  pointer-events: none;
+  transition: border-color 0.2s ease, width 0.2s ease, height 0.2s ease;
+}
+
+.box-corner.tl { top: -2px; left: -2px; border-top: 2px solid var(--brand); border-left: 2px solid var(--brand); }
+.box-corner.tr { top: -2px; right: -2px; border-top: 2px solid var(--brand); border-right: 2px solid var(--brand); }
+.box-corner.bl { bottom: -2px; left: -2px; border-bottom: 2px solid var(--brand); border-left: 2px solid var(--brand); }
+.box-corner.br { bottom: -2px; right: -2px; border-bottom: 2px solid var(--brand); border-right: 2px solid var(--brand); }
+
+/* Option Hover State: Box Viewfinder Targeting */
+.nova-cursor-root.is-hovering .nova-cursor-box {
+  top: -24px;
+  left: -24px;
+  width: 48px;
+  height: 48px;
+  border-radius: 9px;
+  border-color: var(--brand);
+  background-color: rgba(121, 11, 19, 0.07);
+  box-shadow: 0 0 16px rgba(121, 11, 19, 0.2), inset 0 0 8px rgba(121, 11, 19, 0.04);
+}
+
+.nova-cursor-root.is-hovering .nova-cursor-dot {
+  transform: scale(1.3);
+  opacity: 0.6;
+}
+
+.nova-cursor-root.is-hovering .box-corner {
+  width: 8px;
+  height: 8px;
+}
+
+/* Dark & Primary Targets (e.g. Primary Buttons) */
+.nova-cursor-root.is-dark.is-hovering .nova-cursor-box {
+  border-color: #fff0dc;
+  background-color: rgba(255, 240, 220, 0.14);
+  box-shadow: 0 0 18px rgba(255, 240, 220, 0.4);
+}
+
+.nova-cursor-root.is-dark .box-corner {
+  border-color: #fff0dc;
+}
+
+/* Mouse Pressed / Click State */
+.nova-cursor-root.is-pressed .nova-cursor-box {
+  transform: scale(0.85);
+  border-color: var(--brand-dark);
+  background-color: rgba(121, 11, 19, 0.12);
+}
+
+/* Over Text Input */
+.nova-cursor-root.is-input .nova-cursor-box {
+  top: -12px;
+  left: -2px;
+  width: 3px;
+  height: 24px;
+  border-radius: 2px;
+  border: none;
+  background-color: var(--brand);
+}
+
+.nova-cursor-root.is-input .box-corner,
+.nova-cursor-root.is-input .nova-cursor-dot {
+  opacity: 0;
+}
+
+/* Enhanced tactile hover on option buttons */
+.quiz-option {
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+.quiz-option:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand) !important;
+  box-shadow: 0 4px 14px rgba(121, 11, 19, 0.08);
+}
+
+.suggestion-row button {
+  transition: all 0.18s ease;
+}
+.suggestion-row button:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand);
+  background: var(--brand-surface);
+  color: var(--brand);
+}
+

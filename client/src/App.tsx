@@ -1,5 +1,6 @@
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/AppLayout';
+import { CustomCursor } from './components/CustomCursor';
 import { RouteGuard } from './components/RouteGuard';
 import { AuthPage } from './pages/AuthPage';
 import { AssistantPage } from './pages/AssistantPage';
@@ -20,28 +21,33 @@ function NotFound() {
 }
 
 export function App() {
-  return <Routes>
-    <Route path="/" element={<LandingPage />} />
-    <Route path="/login" element={<AuthPage mode="login" />} />
-    <Route path="/register" element={<AuthPage mode="register" />} />
-    <Route path="/forgot-password" element={<AuthPage mode="forgot" />} />
-    <Route path="/reset-password" element={<AuthPage mode="reset" />} />
-    <Route element={<RouteGuard />}>
-      <Route path="/onboarding" element={<OnboardingPage />} />
-      <Route element={<AppLayout />}>
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/roadmaps" element={<RoadmapsPage />} />
-        <Route path="/learn" element={<LearnPage />} />
-        <Route path="/assistant" element={<AssistantPage />} />
-        <Route path="/quizzes" element={<QuizPage />} />
-        <Route path="/skillx" element={<SkillXPage />} />
-        <Route path="/progress" element={<ProgressPage />} />
-        <Route path="/resources" element={<ResourcesPage />} />
-        <Route path="/notifications" element={<NotificationsPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
-      </Route>
-    </Route>
-    <Route path="/app" element={<Navigate to="/dashboard" replace />} />
-    <Route path="*" element={<NotFound />} />
-  </Routes>;
+  return (
+    <>
+      <CustomCursor />
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/login" element={<AuthPage mode="login" />} />
+        <Route path="/register" element={<AuthPage mode="register" />} />
+        <Route path="/forgot-password" element={<AuthPage mode="forgot" />} />
+        <Route path="/reset-password" element={<AuthPage mode="reset" />} />
+        <Route element={<RouteGuard />}>
+          <Route path="/onboarding" element={<OnboardingPage />} />
+          <Route element={<AppLayout />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/roadmaps" element={<RoadmapsPage />} />
+            <Route path="/learn" element={<LearnPage />} />
+            <Route path="/assistant" element={<AssistantPage />} />
+            <Route path="/quizzes" element={<QuizPage />} />
+            <Route path="/skillx" element={<SkillXPage />} />
+            <Route path="/progress" element={<ProgressPage />} />
+            <Route path="/resources" element={<ResourcesPage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+          </Route>
+        </Route>
+        <Route path="/app" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </>
+  );
 }
