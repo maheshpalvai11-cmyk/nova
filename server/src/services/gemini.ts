@@ -727,7 +727,7 @@ console.log("Completed concept verification:", result.status);`,
   }
 }
 
-// Generate structured JSON response with automatic fallback
+// Generate structured JSON response with automatic multi-model fallback
 export async function generateJson<T>(
   prompt: string,
   validate: (value: unknown) => T,
@@ -735,28 +735,34 @@ export async function generateJson<T>(
   const ai = getClient();
 
   if (ai) {
-    try {
-      const response = await ai.models.generateContent({
-        model: env.GEMINI_MODEL || 'gemini-1.5-flash',
-        contents: prompt,
-        config: {
-          responseMimeType: 'application/json',
-        },
-      });
+    const candidateModels = Array.from(
+      new Set([env.GEMINI_MODEL, 'gemini-3.1-flash-lite', 'gemini-3.5-flash'])
+    ).filter(Boolean);
 
-      const text = response.text;
-      if (text) {
-        const cleaned = text
-          .trim()
-          .replace(/^```(?:json)?\s*\n?/i, '')
-          .replace(/\n?```\s*$/i, '')
-          .trim();
-        const decoded = JSON.parse(cleaned);
-        return validate(decoded);
+    for (const model of candidateModels) {
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents: prompt,
+          config: {
+            responseMimeType: 'application/json',
+          },
+        });
+
+        const text = response.text;
+        if (text) {
+          const cleaned = text
+            .trim()
+            .replace(/^```(?:json)?\s*\n?/i, '')
+            .replace(/\n?```\s*$/i, '')
+            .trim();
+          const decoded = JSON.parse(cleaned);
+          return validate(decoded);
+        }
+      } catch (error) {
+        logGeminiError(error);
+        console.warn(`[Gemini] Live structured generation failed with model ${model}, trying next or fallback.`);
       }
-    } catch (error) {
-      logGeminiError(error);
-      console.warn('[Gemini] Live structured generation failed, using intelligent fallback.');
     }
   }
 
@@ -764,23 +770,29 @@ export async function generateJson<T>(
   return fallbackJson(prompt, validate);
 }
 
-// Generate normal text response with automatic fallback
+// Generate normal text response with automatic multi-model fallback
 export async function generateText(prompt: string): Promise<string> {
   const ai = getClient();
 
   if (ai) {
-    try {
-      const response = await ai.models.generateContent({
-        model: env.GEMINI_MODEL || 'gemini-1.5-flash',
-        contents: prompt,
-      });
+    const candidateModels = Array.from(
+      new Set([env.GEMINI_MODEL, 'gemini-3.1-flash-lite', 'gemini-3.5-flash'])
+    ).filter(Boolean);
 
-      if (response.text?.trim()) {
-        return response.text.trim();
+    for (const model of candidateModels) {
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents: prompt,
+        });
+
+        if (response.text?.trim()) {
+          return response.text.trim();
+        }
+      } catch (error) {
+        logGeminiError(error);
+        console.warn(`[Gemini] Live text generation failed with model ${model}, trying next or fallback.`);
       }
-    } catch (error) {
-      logGeminiError(error);
-      console.warn('[Gemini] Live text generation failed, using intelligent fallback.');
     }
   }
 

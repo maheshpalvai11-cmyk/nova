@@ -6,7 +6,7 @@ const envSchema = z.object({
     SUPABASE_URL: z.string().default(''),
     SUPABASE_ANON_KEY: z.string().default(''),
     GEMINI_API_KEY: z.string().min(1).optional(),
-    GEMINI_MODEL: z.string().default('gemini-1.5-flash'),
+    GEMINI_MODEL: z.string().default('gemini-3.1-flash-lite'),
 });
 const rawEnv = {
     PORT: process.env.PORT,
@@ -14,7 +14,7 @@ const rawEnv = {
     SUPABASE_URL: process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '',
     SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '',
     GEMINI_API_KEY: process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.GOOGLE_GENAI_API_KEY,
-    GEMINI_MODEL: process.env.GEMINI_MODEL || 'gemini-1.5-flash',
+    GEMINI_MODEL: process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite',
 };
 const parsed = envSchema.safeParse(rawEnv);
 if (!parsed.success) {
@@ -28,5 +28,5 @@ export const env = parsed.success
         SUPABASE_URL: rawEnv.SUPABASE_URL,
         SUPABASE_ANON_KEY: rawEnv.SUPABASE_ANON_KEY,
         GEMINI_API_KEY: rawEnv.GEMINI_API_KEY,
-        GEMINI_MODEL: rawEnv.GEMINI_MODEL || 'gemini-1.5-flash',
+        GEMINI_MODEL: rawEnv.GEMINI_MODEL || 'gemini-3.1-flash-lite',
     };

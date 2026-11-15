@@ -77,18 +77,20 @@ npm test
 
 ## Deployment
 
-### Vercel (client)
+### Vercel (Unified Full-Stack Deployment)
 
-Import the repository into Vercel, keep the repository root as the project root, and configure:
+The repository is configured for zero-configuration, unified full-stack deployment on Vercel:
+- **Frontend SPA**: Built via `client/dist` from Vite React 19.
+- **Serverless API Bridge**: Root `api/index.js` and `api/[...path].js` route all `/api/*` traffic directly to the compiled Express application without requiring external server hosting.
+- **API Documentation**: Complete endpoint specifications, request/response examples, and error codes are detailed in [docs/API_REFERENCE.md](docs/API_REFERENCE.md).
 
-- Build command: `npm run build --workspace client`
-- Output directory: `client/dist`
-- Install command: `npm install`
-- Client Supabase environment variables listed above. `vercel.json` forwards `/api` requests to `https://nova-api.onrender.com`; if the Render service uses a different hostname, update that rewrite or set `VITE_API_BASE_URL` to the deployed API's `/api` URL.
+Configure the environment variables in your Vercel Project Settings:
+- `VITE_SUPABASE_URL` & `SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY` & `SUPABASE_ANON_KEY`
+- `GEMINI_API_KEY`
+- `GEMINI_MODEL` (default: `gemini-3.1-flash-lite`)
 
-The root `vercel.json` rewrites application routes to the Vite SPA entry point.
-
-### Render (API)
+### Render (Alternative Dedicated API Web Service)
 
 Create a Node web service from the repository root using `render.yaml` or equivalent settings:
 
