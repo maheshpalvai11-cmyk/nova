@@ -8,7 +8,7 @@ import { supabase } from '../config/supabase';
 type AuthMode = 'login' | 'register' | 'forgot' | 'reset';
 
 export function AuthPage({ mode }: { mode: AuthMode }) {
-  const { user, configured, signIn, signUp, sendPasswordReset } = useAuth();
+  const { user, configured, connectionError, signIn, signUp, sendPasswordReset } = useAuth();
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -80,6 +80,11 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
           <h2>{title}</h2>
           <p className="auth-subtitle">{isRegister ? 'Create your free account and make a little space for learning.' : isForgot ? 'Enter the email you use with NOVA and we’ll send a reset link.' : mode === 'reset' ? 'Make it something strong and easy for you to remember.' : 'Sign in and pick up right where you left off.'}</p>
           {!configured && <div className="alert alert-warning">Supabase isn’t connected yet. Add the values from <code>client/.env.example</code> to enable account access.</div>}
+          {connectionError && !error && (
+            <div className="alert alert-warning" role="alert" style={{ marginBottom: '1rem', fontSize: '0.85rem' }}>
+              <strong>Notice:</strong> {connectionError}
+            </div>
+          )}
           {error && <div className="alert alert-error" role="alert">{error}</div>}
           {success && <div className="alert alert-success" role="status">{success}</div>}
           {!(success && mode === 'register') && <form className="auth-form" onSubmit={submit}>

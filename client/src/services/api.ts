@@ -22,7 +22,14 @@ export async function api<T>(
     throw new ApiError('Connect Supabase by setting the client environment variables.', 503);
   }
 
-  const { data: { session } } = await supabase.auth.getSession();
+  let session = null;
+  try {
+    const sessionRes = await supabase.auth.getSession();
+    session = sessionRes.data?.session ?? null;
+  } catch (err) {
+    console.warn('[API] Could not retrieve session from Supabase:', err);
+  }
+
   if (!session?.access_token) {
     throw new ApiError('Please sign in to continue.', 401);
   }
