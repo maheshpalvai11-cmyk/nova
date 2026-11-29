@@ -14,13 +14,13 @@ type Conversation = { id: string; title: string; updatedAt: string };
 type Message = { id: string; role: 'user' | 'assistant'; content: string; createdAt: string };
 
 const QUICK_PROMPTS = [
-  'NOVA, explain Python loops in simple English',
-  'Give me a practical code example',
+  'Teach me Python loops',
+  'Explain using a real-life example',
+  'Give me a short quiz',
+  'Option A: A for loop',
   'Explain that again simply',
   'Explain in Telugu (తెలుగు)',
   'Explain in Hindi (हिंदी)',
-  'Ask me five questions to test my knowledge',
-  'Make it easier to understand',
 ];
 
 export function AssistantPage() {
@@ -34,19 +34,23 @@ export function AssistantPage() {
   const [viewMode, setViewMode] = useState<'voice' | 'text'>('voice');
   const [autoSend, setAutoSend] = useState(true);
   const [pendingTranscript, setPendingTranscript] = useState('');
+  const [showTranscript, setShowTranscript] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   // Initialize Voice Tutor Hook
   const voice = useVoiceTutor({
     autoSubmit: false,
+    continuousMode: true,
     onTranscriptComplete: (spokenText) => {
       const clean = spokenText.trim();
       if (clean) {
         setPendingTranscript(clean);
-        if (autoSend) {
-          void executeSend(clean, true);
-        }
+        // In continuous hands-free voice mode or if autoSend is enabled:
+        void executeSend(clean, true);
       }
+    },
+    onInterrupted: () => {
+      setPendingTranscript('');
     },
     onError: (errMsg) => {
       setError(errMsg);
@@ -139,9 +143,11 @@ export function AssistantPage() {
     if (voice.voiceState === 'listening') {
       voice.stopListening();
     } else if (voice.voiceState === 'speaking') {
-      voice.stopSpeaking();
+      voice.interrupt();
+    } else if (voice.voiceState === 'paused') {
+      voice.resumeSession();
     } else {
-      void voice.startListening();
+      voice.startSession();
     }
   }
 
@@ -340,7 +346,14 @@ export function AssistantPage() {
                   state={voice.voiceState}
                   audioLevel={voice.audioLevel}
                   isMuted={voice.isMuted}
+                  continuousMode={voice.continuousMode}
+                  isSessionActive={voice.isSessionActive}
                   onMicClick={handleVoiceMicToggle}
+                  onInterrupt={voice.interrupt}
+                  onStartSession={voice.startSession}
+                  onPauseSession={voice.pauseSession}
+                  onResumeSession={voice.resumeSession}
+                  onEndSession={voice.endSession}
                   permissionDenied={voice.permissionDenied}
                 />
 
@@ -515,6 +528,52 @@ export function AssistantPage() {
                   ))}
                 </div>
               </div>
+
+              {/* Full Dialogue Transcript Stream (Shared Context) */}
+              {messages.length > 2 && (
+                <div className="w-full max-w-2xl mx-auto mt-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowTranscript((prev) => !prev)}
+                    className="text-xs font-semibold text-[#790b13] hover:underline flex items-center justify-center gap-1 mx-auto"
+                  >
+                    <span>{showTranscript ? 'Hide full dialogue history' : `View earlier dialogue turns (${messages.length} messages)`}</span>
+                  </button>
+                  {showTranscript && (
+                    <div className="mt-2.5 p-3.5 bg-white border border-[#eadccd] rounded-xl max-h-56 overflow-y-auto space-y-2.5 text-xs text-ink shadow-inner animate-fadeIn">
+                      {messages.map((m) => (
+                        <div key={m.id} className={`p-2.5 rounded-lg ${m.role === 'user' ? 'bg-[#faf4ed] border border-[#eadccd]/50' : 'bg-white border border-[#eadccd]'}`}>
+                          <div className="flex items-center justify-between font-bold text-[11px] text-muted mb-1">
+                            <span className={m.role === 'assistant' ? 'text-[#790b13]' : ''}>{m.role === 'user' ? 'You' : 'NOVA Tutor'}</span>
+                            <span className="font-normal text-[10px]">{new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                          </div>
+                          <p className="whitespace-pre-wrap leading-relaxed">{m.content}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Seamless Inline Multimodal Input Composer */}
+              <form
+                onSubmit={handleTextSubmit}
+                className="voice-inline-composer flex items-center gap-2 mt-4 pt-3 border-t border-[#eadccd]/70 w-full max-w-2xl mx-auto"
+              >
+                <input
+                  id="voice-mode-inline-input"
+                  name="inlineMessage"
+                  type="text"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder="Or type here at any moment (e.g. Give me a short quiz)..."
+                  className="flex-1 px-3.5 py-2 text-xs text-ink bg-white border border-[#eadccd] rounded-xl focus:outline-none focus:border-[#790b13] shadow-sm"
+                />
+                <Button size="sm" type="submit" disabled={!text.trim() || busy}>
+                  <span>Send</span>
+                  <ArrowUp size={13} />
+                </Button>
+              </form>
             </div>
           ) : (
             /* TEXT CHAT MODE */

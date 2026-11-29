@@ -5,17 +5,22 @@ export type VoiceLanguage = 'en-IN' | 'en-US' | 'hi-IN' | 'te-IN';
 
 export interface UseVoiceTutorOptions {
   onTranscriptComplete?: (finalTranscript: string) => void;
+  onInterrupted?: () => void;
   onError?: (errorMessage: string) => void;
   autoSubmit?: boolean;
+  continuousMode?: boolean;
 }
 
 export function cleanMarkdownForSpeech(markdown: string): string {
   if (!markdown) return '';
   return markdown
     // Remove code blocks and summarize them cleanly
-    .replace(/```[\s\S]*?```/g, ' Code snippet provided on screen. ')
+    .replace(/```[\s\S]*?```/g, ' Here is the code snippet on your screen. ')
     // Remove inline code
     .replace(/`([^`]+)`/g, '$1')
+    // Convert quiz option markers for natural speech: (A) -> Option A, - **Option A:** -> Option A:
+    .replace(/\(([A-Da-d])\)/g, 'Option $1')
+    .replace(/[-*]\s*\*\*Option\s*([A-Da-d]):\*\*/gi, 'Option $1: ')
     // Remove images and links [text](url) -> text
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
@@ -47,6 +52,8 @@ export function useVoiceTutor(options: UseVoiceTutorOptions = {}) {
   const [isSupported, setIsSupported] = useState(true);
   const [permissionDenied, setPermissionDenied] = useState(false);
   const [lastSpokenText, setLastSpokenText] = useState('');
+  const [continuousMode, setContinuousMode] = useState(options.continuousMode ?? true);
+  const [isSessionActive, setIsSessionActive] = useState(false);
 
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -54,8 +61,19 @@ export function useVoiceTutor(options: UseVoiceTutorOptions = {}) {
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const currentUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const autoListenTimeoutRef = useRef<number | null>(null);
+  const startListeningRef = useRef<() => Promise<void>>(async () => {});
   const optionsRef = useRef(options);
   optionsRef.current = options;
+
+  const continuousModeRef = useRef(continuousMode);
+  continuousModeRef.current = continuousMode;
+  const isSessionActiveRef = useRef(isSessionActive);
+  isSessionActiveRef.current = isSessionActive;
+  const isMutedRef = useRef(isMuted);
+  isMutedRef.current = isMuted;
+  const voiceStateRef = useRef(voiceState);
+  voiceStateRef.current = voiceState;
 
   // Initialize browser feature detection
   useEffect(() => {
@@ -164,6 +182,18 @@ export function useVoiceTutor(options: UseVoiceTutorOptions = {}) {
     utterance.onend = () => {
       setVoiceState('idle');
       currentUtteranceRef.current = null;
+
+      // Natural Turn-Taking: In active continuous session, automatically listen for student reply
+      if (continuousModeRef.current && isSessionActiveRef.current && !isMutedRef.current) {
+        if (autoListenTimeoutRef.current) {
+          window.clearTimeout(autoListenTimeoutRef.current);
+        }
+        autoListenTimeoutRef.current = window.setTimeout(() => {
+          if (isSessionActiveRef.current) {
+            void startListeningRef.current();
+          }
+        }, 400);
+      }
     };
 
     utterance.onerror = (event) => {
@@ -197,6 +227,23 @@ export function useVoiceTutor(options: UseVoiceTutorOptions = {}) {
       speak(lastSpokenText);
     }
   }, [lastSpokenText, speak]);
+
+  // Interrupt NOVA immediately and start listening for the student's question
+  const interrupt = useCallback(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      currentUtteranceRef.current = null;
+    }
+    if (autoListenTimeoutRef.current) {
+      window.clearTimeout(autoListenTimeoutRef.current);
+      autoListenTimeoutRef.current = null;
+    }
+    optionsRef.current.onInterrupted?.();
+    setVoiceState('listening');
+    setTranscript('');
+    setInterimTranscript('');
+    void startListeningRef.current();
+  }, []);
 
   // Speech Recognition (Speech-to-Text)
   const startListening = useCallback(async () => {
@@ -259,7 +306,24 @@ export function useVoiceTutor(options: UseVoiceTutorOptions = {}) {
         stopAudioMeter();
 
         // Normal lifecycle events (user cancelled/aborted, or silence timeout) should be handled silently
-        if (event.error === 'aborted' || event.error === 'no-speech') {
+        if (event.error === 'aborted') {
+          setVoiceState('idle');
+          return;
+        }
+
+        if (event.error === 'no-speech') {
+          // If in active continuous session, smoothly re-listen after silence
+          if (continuousModeRef.current && isSessionActiveRef.current && voiceStateRef.current === 'listening') {
+            if (autoListenTimeoutRef.current) {
+              window.clearTimeout(autoListenTimeoutRef.current);
+            }
+            autoListenTimeoutRef.current = window.setTimeout(() => {
+              if (isSessionActiveRef.current) {
+                void startListening();
+              }
+            }, 300);
+            return;
+          }
           setVoiceState('idle');
           return;
         }
@@ -291,6 +355,18 @@ export function useVoiceTutor(options: UseVoiceTutorOptions = {}) {
           }
           optionsRef.current.onTranscriptComplete?.(finalResult);
         } else {
+          // If in continuous active session and nothing was transcribed, keep listening smoothly
+          if (continuousModeRef.current && isSessionActiveRef.current && voiceStateRef.current === 'listening') {
+            if (autoListenTimeoutRef.current) {
+              window.clearTimeout(autoListenTimeoutRef.current);
+            }
+            autoListenTimeoutRef.current = window.setTimeout(() => {
+              if (isSessionActiveRef.current) {
+                void startListening();
+              }
+            }, 300);
+            return;
+          }
           setVoiceState('idle');
         }
       };
@@ -303,7 +379,13 @@ export function useVoiceTutor(options: UseVoiceTutorOptions = {}) {
     }
   }, [selectedLanguage, startAudioMeter, stopAudioMeter, stopSpeaking]);
 
+  startListeningRef.current = startListening;
+
   const stopListening = useCallback(() => {
+    if (autoListenTimeoutRef.current) {
+      window.clearTimeout(autoListenTimeoutRef.current);
+      autoListenTimeoutRef.current = null;
+    }
     if (recognitionRef.current) {
       try {
         recognitionRef.current.stop();
@@ -324,6 +406,10 @@ export function useVoiceTutor(options: UseVoiceTutorOptions = {}) {
   }, []);
 
   const reset = useCallback(() => {
+    if (autoListenTimeoutRef.current) {
+      window.clearTimeout(autoListenTimeoutRef.current);
+      autoListenTimeoutRef.current = null;
+    }
     stopListening();
     stopSpeaking();
     setTranscript('');
@@ -331,9 +417,47 @@ export function useVoiceTutor(options: UseVoiceTutorOptions = {}) {
     setVoiceState('idle');
   }, [stopListening, stopSpeaking]);
 
+  // Session Lifecycle Management
+  const startSession = useCallback(() => {
+    setIsSessionActive(true);
+    setContinuousMode(true);
+    isSessionActiveRef.current = true;
+    continuousModeRef.current = true;
+    void startListening();
+  }, [startListening]);
+
+  const pauseSession = useCallback(() => {
+    setIsSessionActive(false);
+    isSessionActiveRef.current = false;
+    if (autoListenTimeoutRef.current) {
+      window.clearTimeout(autoListenTimeoutRef.current);
+      autoListenTimeoutRef.current = null;
+    }
+    stopSpeaking();
+    stopListening();
+    setVoiceState('paused');
+  }, [stopSpeaking, stopListening]);
+
+  const resumeSession = useCallback(() => {
+    setIsSessionActive(true);
+    isSessionActiveRef.current = true;
+    void startListening();
+  }, [startListening]);
+
+  const endSession = useCallback(() => {
+    setIsSessionActive(false);
+    setContinuousMode(false);
+    isSessionActiveRef.current = false;
+    continuousModeRef.current = false;
+    reset();
+  }, [reset]);
+
   // Cleanup on unmount
   useEffect(() => {
     return () => {
+      if (autoListenTimeoutRef.current) {
+        window.clearTimeout(autoListenTimeoutRef.current);
+      }
       if (recognitionRef.current) {
         try {
           recognitionRef.current.abort();
@@ -358,6 +482,14 @@ export function useVoiceTutor(options: UseVoiceTutorOptions = {}) {
     setSelectedLanguage,
     isSupported,
     permissionDenied,
+    continuousMode,
+    setContinuousMode,
+    isSessionActive,
+    startSession,
+    pauseSession,
+    resumeSession,
+    endSession,
+    interrupt,
     startListening,
     stopListening,
     speak,

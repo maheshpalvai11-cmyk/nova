@@ -23,6 +23,25 @@ describe('Gemini and AI fallback service', () => {
     expect(reactText.toLowerCase()).toMatch(/state|render|component/);
   });
 
+  it('supports the complete two-way voice dialogue acceptance scenario: loops -> real-life example -> short quiz -> answer evaluation', { timeout: 45_000 }, async () => {
+    // Turn 1: Teach me Python loops
+    const loopsResponse = await generateText('Student: Teach me Python loops.');
+    expect(loopsResponse.toLowerCase()).toContain('loop');
+    expect(loopsResponse.toLowerCase()).toMatch(/for|while/);
+
+    // Turn 2: Conversational interruption: Explain using a real-life example
+    const exampleResponse = await generateText('Student: Explain using a real-life example.');
+    expect(exampleResponse.toLowerCase()).toMatch(/example|playlist|alarm|loop/);
+
+    // Turn 3: Student types: Give me a short quiz
+    const quizResponse = await generateText('Student: Give me a short quiz.');
+    expect(quizResponse.toLowerCase()).toMatch(/quiz|question|option/);
+
+    // Turn 4: Student verbally answers: Option A
+    const evalResponse = await generateText('Student: Option A: for loop');
+    expect(evalResponse.toLowerCase()).toMatch(/correct|spot on|option a|for loop/);
+  });
+
   it('generates a valid structured roadmap chunk matching roadmaps.ts prompt format', { timeout: 45_000 }, async () => {
     const count = 3;
     const roadmapSchema = z.object({
