@@ -132,6 +132,14 @@ function GroupChat({ group, onClose }: { group: Group; onClose: () => void }) {
   const [autoReadIncoming, setAutoReadIncoming] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const previousCountRef = useRef(0);
+  const loadingMessagesRef = useRef(false);
+
+  const autoBroadcastRef = useRef(autoBroadcast);
+  autoBroadcastRef.current = autoBroadcast;
+  const autoReadIncomingRef = useRef(autoReadIncoming);
+  autoReadIncomingRef.current = autoReadIncoming;
+
+  const sendContentRef = useRef<(content: string) => Promise<void>>(async () => {});
 
   const voice = useVoiceTutor({
     autoSubmit: false,
@@ -140,13 +148,16 @@ function GroupChat({ group, onClose }: { group: Group; onClose: () => void }) {
       const clean = spokenText.trim();
       if (clean) {
         setDraft(clean);
-        if (autoBroadcast) {
-          void sendContent(clean);
+        if (autoBroadcastRef.current) {
+          void sendContentRef.current(clean);
         }
       }
     },
     onError: (errMsg) => setError(errMsg),
   });
+
+  const speakRef = useRef(voice.speak);
+  speakRef.current = voice.speak;
 
   async function sendContent(contentToSend: string) {
     if (!contentToSend.trim() || busy) return;
@@ -160,24 +171,33 @@ function GroupChat({ group, onClose }: { group: Group; onClose: () => void }) {
       setError(caught instanceof Error ? caught.message : 'Your message could not be sent.');
     } finally { setBusy(false); }
   }
+  sendContentRef.current = sendContent;
 
   useEffect(() => {
     let active = true;
-    const loadMessages = () => api<GroupMessage[]>(`/skillx/groups/${group.id}/messages`).then((items) => {
-      if (active) {
+    const loadMessages = async () => {
+      if (loadingMessagesRef.current) return;
+      loadingMessagesRef.current = true;
+      try {
+        const items = await api<GroupMessage[]>(`/skillx/groups/${group.id}/messages`);
+        if (!active) return;
         setMessages(items);
-        if (autoReadIncoming && items.length > previousCountRef.current && previousCountRef.current > 0) {
+        if (autoReadIncomingRef.current && items.length > previousCountRef.current && previousCountRef.current > 0) {
           const newest = items[items.length - 1];
           if (newest && newest.senderId !== user?.id) {
-            voice.speak(`${newest.senderName} said: ${newest.content}`);
+            speakRef.current(`${newest.senderName} said: ${newest.content}`);
           }
         }
         previousCountRef.current = items.length;
+      } catch (caught: unknown) {
+        if (active) setError(caught instanceof Error ? caught.message : 'Group messages could not be loaded.');
+      } finally {
+        loadingMessagesRef.current = false;
       }
-    }).catch((caught: unknown) => {
-      if (active) setError(caught instanceof Error ? caught.message : 'Group messages could not be loaded.');
-    });
+    };
+
     void loadMessages();
+
     const channel = supabase?.channel(`group-messages-${group.id}`)
       .on('postgres_changes', {
         event: 'INSERT',
@@ -186,11 +206,12 @@ function GroupChat({ group, onClose }: { group: Group; onClose: () => void }) {
         filter: `group_id=eq.${group.id}`,
       }, () => { void loadMessages(); })
       .subscribe();
+
     return () => {
       active = false;
       if (channel && supabase) void supabase.removeChannel(channel);
     };
-  }, [group.id, autoReadIncoming, user?.id, voice]);
+  }, [group.id, user?.id]);
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
