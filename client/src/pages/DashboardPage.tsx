@@ -382,43 +382,6 @@ export function DashboardPage() {
           )}
         </Card>
       </div>
-
-      {/* Fast Shortcuts with 3D Tactile Affordance */}
-      <section className="quick-actions" aria-label="Interactive quick actions">
-        <div>
-          <p className="eyebrow">FAST ACCESS POINTS</p>
-          <h2 className="font-display font-bold">Recommended Study Vectors</h2>
-        </div>
-
-        <div className="quick-action-grid">
-          <Link className="quick-action group" to="/assistant">
-            <span className="quick-icon" aria-hidden="true">
-              <Mic size={19} />
-            </span>
-            <strong className="group-hover:text-brand transition-colors">NOVA Voice Tutor</strong>
-            <small>Conversational spoken explanations & audio Q&A</small>
-            <ArrowRight size={15} aria-hidden="true" />
-          </Link>
-
-          <Link className="quick-action group" to="/quizzes">
-            <span className="quick-icon quick-icon-gold" aria-hidden="true">
-              <Trophy size={19} />
-            </span>
-            <strong className="group-hover:text-brand transition-colors">Diagnostic Quiz</strong>
-            <small>Active retrieval to identify cognitive gaps</small>
-            <ArrowRight size={15} aria-hidden="true" />
-          </Link>
-
-          <Link className="quick-action group" to="/skillx">
-            <span className="quick-icon quick-icon-green" aria-hidden="true">
-              <Sparkles size={19} />
-            </span>
-            <strong className="group-hover:text-brand transition-colors">SkillX Matchmaker</strong>
-            <small>Exchange code reviews with peer engineers</small>
-            <ArrowRight size={15} aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
     </div>
   );
 }
