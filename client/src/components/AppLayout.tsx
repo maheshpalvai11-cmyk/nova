@@ -5,6 +5,7 @@ import {
   Library, LogOut, Menu, Mic, Settings2, Sparkles, Trophy, Users,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { FloatingAIContainer } from './FloatingAIContainer';
 
 const mainLinks = [
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
@@ -22,6 +23,7 @@ const communityLinks = [
 export function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [floatingOpen, setFloatingOpen] = useState(false);
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
 
@@ -192,6 +194,29 @@ export function AppLayout() {
         <main className="content">
           <Outlet />
         </main>
+
+        {/* Global Floating AI Assistant Widget */}
+        <aside className="nova-floating-widget-dock" aria-label="NOVA Floating Voice & Chat Assistant">
+          {floatingOpen && (
+            <div className="nova-floating-window-frame">
+              <FloatingAIContainer
+                onClose={() => setFloatingOpen(false)}
+                title="NOVA Voice Companion"
+                subtitle="Live Two-Way Voice & Chat Assistant"
+              />
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setFloatingOpen((prev) => !prev)}
+            className="nova-floating-pill-button"
+            aria-expanded={floatingOpen}
+            aria-label={floatingOpen ? 'Close floating voice assistant' : 'Talk with NOVA Voice Assistant'}
+          >
+            <Mic size={16} className={floatingOpen ? '' : 'animate-pulse'} />
+            <span>{floatingOpen ? 'Minimize Assistant' : 'Ask NOVA'}</span>
+          </button>
+        </aside>
       </div>
     </div>
   );

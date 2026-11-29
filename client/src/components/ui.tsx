@@ -175,3 +175,12 @@ export function Field({ label, children, hint, error }: { label: string; childre
     </label>
   );
 }
+
+export {
+  FloatingAIContainer,
+  FloatingAIAssistant,
+  FloatingVoiceChat,
+  FloatingAI,
+  FloatingVoiceTutor,
+} from './FloatingAIContainer';
+export type { FloatingAIContainerProps } from './FloatingAIContainer';

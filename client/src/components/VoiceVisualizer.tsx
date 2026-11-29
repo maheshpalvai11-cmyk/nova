@@ -17,6 +17,7 @@ interface VoiceVisualizerProps {
   onResumeSession?: () => void;
   onEndSession?: () => void;
   permissionDenied?: boolean;
+  size?: number;
 }
 
 export function VoiceVisualizer({
@@ -25,13 +26,20 @@ export function VoiceVisualizer({
   onMicClick,
   onInterrupt,
   permissionDenied,
+  size,
 }: VoiceVisualizerProps) {
   // Compute dynamic scale and wave bar heights based on audioLevel (0.0 to 1.0)
   const pulseScale = state === 'listening' ? 1 + audioLevel * 0.35 : state === 'speaking' ? 1.08 : 1;
   const auraGlow = state === 'listening' ? `${Math.round(audioLevel * 40 + 10)}px` : '15px';
 
+  // Responsive stage dimensions that adapt to parent container size
+  const stageSize = size ? Math.max(72, Math.min(240, size)) : 208;
+  const btnSize = Math.round(stageSize * 0.54);
+  const iconSize = Math.max(16, Math.min(36, Math.round(btnSize * 0.32)));
+  const showText = btnSize >= 75;
+
   return (
-    <div className="voice-visualizer-container flex flex-col items-center justify-center py-4 select-none w-full max-w-xl mx-auto">
+    <div className="voice-visualizer-container flex flex-col items-center justify-center py-2 select-none w-full max-w-full mx-auto">
       {/* Voice Status Badge */}
       <div className="flex items-center gap-2 mb-2">
         {state === 'listening' ? (
@@ -58,7 +66,10 @@ export function VoiceVisualizer({
       </div>
 
       {/* Central Interactive Orb Stage */}
-      <div className="relative flex items-center justify-center w-52 h-52">
+      <div
+        className="relative flex items-center justify-center"
+        style={{ width: `${stageSize}px`, height: `${stageSize}px` }}
+      >
         {/* Orbital ambient rings */}
         <div
           className={`absolute inset-0 rounded-full border transition-all duration-700 pointer-events-none ${
@@ -85,8 +96,8 @@ export function VoiceVisualizer({
               : 'bg-[#fff0dc]/50'
           }`}
           style={{
-            width: `${160 * pulseScale}px`,
-            height: `${160 * pulseScale}px`,
+            width: `${Math.round(stageSize * 0.77 * pulseScale)}px`,
+            height: `${Math.round(stageSize * 0.77 * pulseScale)}px`,
             filter: `blur(${auraGlow})`,
           }}
         />
@@ -104,7 +115,8 @@ export function VoiceVisualizer({
               ? 'Formulating response...'
               : 'Tap to start listening'
           }
-          className={`relative z-10 w-28 h-28 rounded-full flex flex-col items-center justify-center shadow-xl transition-all duration-300 transform active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#790b13]/30 ${
+          style={{ width: `${btnSize}px`, height: `${btnSize}px` }}
+          className={`relative z-10 rounded-full flex flex-col items-center justify-center shadow-xl transition-all duration-300 transform active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#790b13]/30 ${
             state === 'listening'
               ? 'bg-[#790b13] text-[#fff0dc] shadow-[#790b13]/40 scale-105'
               : state === 'speaking'
@@ -118,28 +130,28 @@ export function VoiceVisualizer({
         >
           {state === 'listening' ? (
             <>
-              <Square size={28} fill="currentColor" className="animate-pulse" />
-              <span className="text-[10px] font-bold tracking-wider uppercase mt-1">Stop</span>
+              <Square size={iconSize} fill="currentColor" className="animate-pulse" />
+              {showText && <span className="text-[10px] font-bold tracking-wider uppercase mt-1">Stop</span>}
             </>
           ) : state === 'speaking' ? (
             <>
-              <Square size={28} fill="currentColor" />
-              <span className="text-[10px] font-bold tracking-wider uppercase mt-1 text-amber-200">Stop</span>
+              <Square size={iconSize} fill="currentColor" />
+              {showText && <span className="text-[10px] font-bold tracking-wider uppercase mt-1 text-amber-200">Stop</span>}
             </>
           ) : state === 'processing' ? (
             <>
-              <Loader2 size={36} className="animate-spin text-[#790b13]" />
-              <span className="text-[10px] font-bold tracking-wider uppercase mt-1 text-[#790b13]">Thinking</span>
+              <Loader2 size={iconSize} className="animate-spin text-[#790b13]" />
+              {showText && <span className="text-[10px] font-bold tracking-wider uppercase mt-1 text-[#790b13]">Thinking</span>}
             </>
           ) : permissionDenied ? (
             <>
-              <MicOff size={34} />
-              <span className="text-[9px] font-bold tracking-wider uppercase mt-1">Blocked</span>
+              <MicOff size={iconSize} />
+              {showText && <span className="text-[9px] font-bold tracking-wider uppercase mt-1">Blocked</span>}
             </>
           ) : (
             <>
-              <Mic size={36} />
-              <span className="text-[10px] font-bold tracking-wider uppercase mt-1">Speak</span>
+              <Mic size={iconSize} />
+              {showText && <span className="text-[10px] font-bold tracking-wider uppercase mt-1">Speak</span>}
             </>
           )}
         </button>
