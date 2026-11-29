@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
-  ArrowLeft, ArrowRight, BookOpen, Heart, MessageCircle, Mic,
+  ArrowLeft, ArrowRight, Mic,
   Plus, Radio, Search, Send, Users, UsersRound, Volume2, VolumeX,
 } from 'lucide-react';
 import { Button, Card, EmptyState, ErrorState, Field, LoadingState, PageHeader } from '../components/ui';
@@ -13,113 +13,9 @@ import { useVoiceTutor } from '../hooks/useVoiceTutor';
 type Student = { userId: string; displayName: string; bio: string; avatarUrl: string | null; skills: Array<{ name: string; type: string }> };
 type Group = { id: string; name: string; description: string; topic: string; memberCount: number; isMember: boolean };
 type Post = { id: string; content: string; displayName: string; createdAt: string; likeCount: number; commentCount: number; likedByMe: boolean };
-type SkillXData = { students: Student[]; groups: Group[]; posts: Post[]; memberCountsAvailable?: boolean };
+type SkillXData = { students: Student[]; groups: Group[]; posts?: Post[]; memberCountsAvailable?: boolean };
 type GroupMessage = { id: string; senderId: string; senderName: string; content: string; createdAt: string };
 type Connection = { id: string; otherId: string; otherName: string; status: string; direction: string; canReview: boolean; createdAt: string };
-type PostComment = { id: string; displayName: string; content: string; createdAt: string };
-
-function CommunityPost({ post, refresh }: { post: Post; refresh: () => void }) {
-  const [commentsOpen, setCommentsOpen] = useState(false);
-  const [comments, setComments] = useState<PostComment[]>([]);
-  const [commentsLoading, setCommentsLoading] = useState(false);
-  const [draft, setDraft] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [speakingPost, setSpeakingPost] = useState(false);
-
-  const commentVoice = useVoiceTutor({
-    autoSubmit: false,
-    onTranscriptComplete: (text) => {
-      setDraft(text.trim());
-    },
-  });
-
-  const speakPost = () => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      if (speakingPost) {
-        window.speechSynthesis.cancel();
-        setSpeakingPost(false);
-        return;
-      }
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(`${post.displayName} shared: ${post.content}`);
-      utterance.onend = () => setSpeakingPost(false);
-      utterance.onerror = () => setSpeakingPost(false);
-      setSpeakingPost(true);
-      window.speechSynthesis.speak(utterance);
-    }
-  };
-
-  useEffect(() => {
-    if (!commentsOpen) return;
-    let active = true;
-    setCommentsLoading(true);
-    void api<PostComment[]>(`/skillx/posts/${post.id}/comments`)
-      .then((items) => { if (active) setComments(items); })
-      .catch((caught: unknown) => { if (active) setError(caught instanceof Error ? caught.message : 'Comments could not be loaded.'); })
-      .finally(() => { if (active) setCommentsLoading(false); });
-    return () => { active = false; };
-  }, [commentsOpen, post.id, post.commentCount]);
-
-  async function submitComment(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const content = draft.trim();
-    if (!content || busy) return;
-    setBusy(true); setError('');
-    try {
-      await api(`/skillx/posts/${post.id}/comments`, { method: 'POST', body: jsonBody({ content }) });
-      setDraft('');
-      refresh();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Your comment could not be shared.');
-    } finally { setBusy(false); }
-  }
-
-  return <Card className="post-card">
-    <div className="post-author"><span className="student-avatar small">{post.displayName.slice(0, 1).toUpperCase()}</span><span><strong>{post.displayName}</strong><small>{new Date(post.createdAt).toLocaleString()}</small></span></div>
-    <p className="post-content">{post.content}</p>
-    <div className="post-actions flex flex-wrap items-center gap-3">
-      <button className={post.likedByMe ? 'liked' : ''} onClick={() => void api(`/skillx/posts/${post.id}/like`, { method: post.likedByMe ? 'DELETE' : 'POST' }).then(refresh).catch((caught: unknown) => setError(caught instanceof Error ? caught.message : 'The post could not be updated.'))}><Heart size={16} /> {post.likeCount} {post.likeCount === 1 ? 'appreciation' : 'appreciations'}</button>
-      <button onClick={() => setCommentsOpen((open) => !open)}><MessageCircle size={16} /> {post.commentCount} comments</button>
-      <button
-        type="button"
-        onClick={speakPost}
-        className={`subtle-link inline-flex items-center gap-1 text-xs ${speakingPost ? 'text-[#790b13] font-bold' : ''}`}
-        title="Listen to this post aloud"
-      >
-        <Volume2 size={15} className={speakingPost ? 'animate-pulse' : ''} />
-        <span>{speakingPost ? 'Listening...' : 'Listen to post'}</span>
-      </button>
-    </div>
-    {error && <ErrorState message={error} />}
-    {commentsOpen && <div className="post-comments">
-      {commentsLoading ? <LoadingState label="Loading comments…" /> : comments.length ? comments.map((comment) => <div className="post-comment" key={comment.id}><span>{comment.displayName.slice(0, 1).toUpperCase()}</span><div><strong>{comment.displayName}<small>{new Date(comment.createdAt).toLocaleDateString()}</small></strong><p>{comment.content}</p></div></div>) : <p className="muted-copy">No comments yet. You can start a thoughtful conversation.</p>}
-      <form className="comment-form flex items-center gap-2" onSubmit={submitComment}>
-        <input id={`post-comment-${post.id}`} name="comment" value={draft} maxLength={5000} onChange={(event) => setDraft(event.target.value)} placeholder="Write a kind, helpful comment…" />
-        <button
-          type="button"
-          onClick={() => {
-            if (commentVoice.voiceState === 'listening') {
-              commentVoice.stopListening();
-            } else {
-              void commentVoice.startListening();
-            }
-          }}
-          className={`p-2 rounded-lg border text-xs font-semibold flex items-center justify-center transition-all ${
-            commentVoice.voiceState === 'listening'
-              ? 'bg-[#790b13] text-[#fff0dc] border-[#790b13] animate-pulse'
-              : 'bg-[#faf4ed] text-ink hover:text-[#790b13] border-[#eadccd]'
-          }`}
-          title="Dictate comment with voice"
-          aria-label="Dictate comment with voice"
-        >
-          <Mic size={14} />
-        </button>
-        <Button disabled={busy || !draft.trim()}>{busy ? 'Sharing…' : 'Comment'} <ArrowRight size={14} /></Button>
-      </form>
-    </div>}
-  </Card>;
-}
 
 function GroupChat({ group, onClose }: { group: Group; onClose: () => void }) {
   const { user } = useAuth();
@@ -436,7 +332,6 @@ export function SkillXPage() {
   const { data, loading, error } = useApiData<SkillXData>('/skillx', refresh);
   const { data: connections } = useApiData<Connection[]>('/skillx/connections', refresh);
   const [search, setSearch] = useState('');
-  const [postText, setPostText] = useState('');
   const [groupName, setGroupName] = useState('');
   const [groupTopic, setGroupTopic] = useState('');
   const [groupDescription, setGroupDescription] = useState('');
@@ -448,31 +343,7 @@ export function SkillXPage() {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
 
-  const postVoice = useVoiceTutor({
-    autoSubmit: false,
-    onTranscriptComplete: (spokenText) => {
-      const clean = spokenText.trim();
-      if (clean) {
-        setPostText((prev) => (prev ? prev + ' ' + clean : clean));
-      }
-    },
-    onError: (err) => setActionError(err),
-  });
-
   const filteredStudents = data?.students.filter((student) => student.displayName.toLowerCase().includes(search.toLowerCase()) || student.skills.some((skill) => skill.name.toLowerCase().includes(search.toLowerCase()))) ?? [];
-
-  async function createPost(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setActionError('');
-    try {
-      await api('/skillx/posts', { method: 'POST', body: jsonBody({ content: postText.trim() }) });
-      setPostText('');
-      setRefresh((value) => value + 1);
-    } catch (caught) {
-      setActionError(caught instanceof Error ? caught.message : 'Could not share your post.');
-    } finally { setBusy(false); }
-  }
 
   async function createGroup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -551,51 +422,6 @@ export function SkillXPage() {
       <div className="section-title-row"><div><p className="eyebrow">MAKE A LITTLE ROOM TO COLLABORATE</p><h2>Study groups</h2></div><Button variant="secondary" onClick={() => setShowGroupForm((value) => !value)}><Plus size={16} /> Start a group</Button></div>
       {showGroupForm && <Card className="inline-form-card"><form className="group-form" onSubmit={createGroup}><Field label="Group name"><input id="group-name" name="groupName" required maxLength={100} value={groupName} onChange={(event) => setGroupName(event.target.value)} placeholder="e.g. Frontend friends" /></Field><Field label="Learning topic"><input id="group-topic" name="groupTopic" required maxLength={120} value={groupTopic} onChange={(event) => setGroupTopic(event.target.value)} placeholder="What are you learning together?" /></Field><Field label="A few details"><input id="group-description" name="groupDescription" value={groupDescription} maxLength={500} onChange={(event) => setGroupDescription(event.target.value)} placeholder="What should learners know?" /></Field><Button disabled={busy}>{busy ? 'Starting…' : 'Create group'}</Button></form></Card>}
       {selectedGroup ? <GroupChat group={selectedGroup} onClose={() => setSelectedGroup(null)} /> : data?.groups.length ? <div className="group-grid">{data.groups.slice(0, 6).map((group) => <Card className="group-card" key={group.id}><span className="group-card-icon"><Users size={19} /></span><span className="group-topic">{group.topic || 'Study group'}</span><h3>{group.name}</h3><p>{group.description || 'A space to learn, ask questions, and share your progress.'}</p><div className="group-card-footer"><div className="flex items-center gap-2"><span><UsersRound size={14} /> {data.memberCountsAvailable === false ? 'Member count unavailable' : `${group.memberCount} learners`}</span><span className="text-[10px] font-bold text-[#790b13] bg-[#faf4ed] px-1.5 py-0.5 rounded border border-[#eadccd] inline-flex items-center gap-1"><Mic size={10} /> Voice Chat</span></div>{group.isMember ? <button className="subtle-link" onClick={() => setSelectedGroup(group)}>Open voice group chat <ArrowRight size={14} /></button> : <button className="subtle-link" onClick={() => void perform(`/skillx/groups/${group.id}/join`, 'POST')}>Join group <ArrowRight size={14} /></button>}</div></Card>)}</div> : <Card><EmptyState title="A group for every learning goal"><p>Start a study group or be the first to explore one.</p></EmptyState></Card>}
-    </section>
-    <section className="skillx-section">
-      <div className="section-title-row"><div><p className="eyebrow">A LITTLE KNOWLEDGE GOES A LONG WAY</p><h2>Community board</h2></div><span className="community-label"><BookOpen size={15} /> Share with care</span></div>
-      <Card className="post-compose-card">
-        <div className="flex items-center justify-between mb-2 pb-2 border-b border-[#eadccd]/60">
-          <p className="eyebrow">SHARE A LEARNING DISCOVERY</p>
-          <button
-            type="button"
-            onClick={() => {
-              if (postVoice.voiceState === 'listening') {
-                postVoice.stopListening();
-              } else {
-                void postVoice.startListening();
-              }
-            }}
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold border transition-all ${
-              postVoice.voiceState === 'listening'
-                ? 'bg-[#790b13] text-[#fff0dc] border-[#790b13] animate-pulse'
-                : 'bg-[#faf4ed] text-ink hover:text-[#790b13] border-[#eadccd]'
-            }`}
-            title="Dictate your post with voice to save time"
-          >
-            <Mic size={13} className={postVoice.voiceState === 'listening' ? 'animate-pulse' : ''} />
-            <span>{postVoice.voiceState === 'listening' ? 'Listening... Speak your post' : 'Dictate with Voice'}</span>
-          </button>
-        </div>
-        <form onSubmit={createPost}>
-          <textarea
-            id="skillx-post-text"
-            name="postContent"
-            required
-            maxLength={5000}
-            value={postText}
-            onChange={(event) => setPostText(event.target.value)}
-            placeholder="What have you been learning lately? Speak with voice or type..."
-          />
-          <div>
-            <span>Keep it kind and helpful.</span>
-            <Button disabled={busy || !postText.trim()}>
-              {busy ? 'Sharing…' : 'Share a post'} <ArrowRight size={15} />
-            </Button>
-          </div>
-        </form>
-      </Card>
-      {data?.posts.length ? <div className="post-list">{data.posts.map((post) => <CommunityPost post={post} key={post.id} refresh={() => setRefresh((value) => value + 1)} />)}</div> : <Card><EmptyState title="Your community starts with a hello"><p>Share a learning win, a question, or a helpful resource.</p></EmptyState></Card>}
     </section>
   </div>;
 }
