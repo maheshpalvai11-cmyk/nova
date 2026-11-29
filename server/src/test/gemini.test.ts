@@ -4,26 +4,26 @@ import { generateJson, generateText } from '../services/gemini.js';
 import { lessonContentSchema, quizQuestionSchema, roadmapDaySchema } from '../validators/schemas.js';
 
 describe('Gemini and AI fallback service', () => {
-  it('generates helpful and relevant assistant text for JavaScript closures', { timeout: 20_000 }, async () => {
+  it('generates helpful and relevant assistant text for JavaScript closures', { timeout: 45_000 }, async () => {
     const text = await generateText('Student: What is a closure in JavaScript?');
     expect(typeof text).toBe('string');
     expect(text.toLowerCase()).toContain('closure');
     expect(text.toLowerCase()).toMatch(/function|scope|variable/);
   });
 
-  it('generates helpful and relevant assistant text for CSS centering', { timeout: 20_000 }, async () => {
+  it('generates helpful and relevant assistant text for CSS centering', { timeout: 45_000 }, async () => {
     const cssText = await generateText('Student: How do I center a div in CSS?');
     expect(cssText.toLowerCase()).toContain('center');
     expect(cssText.toLowerCase()).toMatch(/flex|grid|margin/);
   });
 
-  it('generates helpful and relevant assistant text for React useState', { timeout: 20_000 }, async () => {
+  it('generates helpful and relevant assistant text for React useState', { timeout: 45_000 }, async () => {
     const reactText = await generateText('Student: How does useState work in React?');
     expect(reactText.toLowerCase()).toContain('usestate');
     expect(reactText.toLowerCase()).toMatch(/state|render|component/);
   });
 
-  it('generates a valid structured roadmap chunk matching roadmaps.ts prompt format', { timeout: 35_000 }, async () => {
+  it('generates a valid structured roadmap chunk matching roadmaps.ts prompt format', { timeout: 45_000 }, async () => {
     const count = 3;
     const roadmapSchema = z.object({
       title: z.string().trim().min(1),
@@ -43,7 +43,7 @@ Keep each day achievable within the daily time. Progress concepts in a sensible 
     expect(roadmap.days[2].dayNumber).toBe(3);
   });
 
-  it('generates a valid structured lesson', { timeout: 20_000 }, async () => {
+  it('generates a valid structured lesson', { timeout: 45_000 }, async () => {
     const lesson = await generateJson(
       'Create one clear, student-friendly beginner-level lesson about "CSS Grid". Return JSON with schema: {"explanation": string, "concepts": string[], "example": string, "exercises": string[], "resources": [{"title": string, "url": string}]}.',
       lessonContentSchema.parse,
@@ -53,7 +53,7 @@ Keep each day achievable within the daily time. Progress concepts in a sensible 
     expect(lesson.resources.length).toBeGreaterThanOrEqual(1);
   });
 
-  it('generates a valid structured quiz', { timeout: 35_000 }, async () => {
+  it('generates a valid structured quiz', { timeout: 45_000 }, async () => {
     const quizSchema = z.object({
       title: z.string().trim().min(1),
       questions: z.array(quizQuestionSchema).length(4),

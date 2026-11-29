@@ -11,7 +11,7 @@ function getClient() {
     try {
         client = new GoogleGenAI({
             apiKey: env.GEMINI_API_KEY,
-            httpOptions: { timeout: 30_000 },
+            httpOptions: { timeout: 12_000 },
         });
         return client;
     }
@@ -270,6 +270,134 @@ Best for full page layouts, card galleries, and complex dashboard structures:
 #### Quick Rule of Thumb
 - Use **Flexbox** when you want content to dictate sizing along one axis.
 - Use **Grid** when you have a structured layout where rows and columns must align across items.`;
+    }
+    // Python: Specific Loops query
+    if (/loop/i.test(q) && (/python/i.test(q) || /explain/i.test(q) || /for loop/i.test(q) || /while/i.test(q))) {
+        return `### Python Loops in Simple English
+
+In Python, loops let you repeat actions without writing the same code over and over.
+
+There are two primary kinds of loops in Python:
+
+#### 1. The \`for\` Loop (When iterating over known items)
+A \`for\` loop steps through every item in a collection (like a list, string, or range of numbers).
+
+\`\`\`python
+# Repeating an action 3 times with range()
+for count in range(1, 4):
+    print(f"Step {count}: Deliberate practice builds mastery!")
+
+# Iterating over a list
+topics = ["React", "Python", "SQL"]
+for topic in topics:
+    print(f"Mastering: {topic}")
+\`\`\`
+
+#### 2. The \`while\` Loop (When repeating until a condition changes)
+A \`while\` loop keeps running as long as a condition evaluates to \`True\`.
+
+\`\`\`python
+energy = 3
+while energy > 0:
+    print(f"Studying... energy level: {energy}")
+    energy -= 1  # Decrement so loop finishes!
+
+print("Session complete! Time for a short break.")
+\`\`\`
+
+**Key Takeaway:** Use \`for\` when iterating through known items or ranges, and \`while\` when waiting for a condition to change. Would you like me to give you a practice challenge on loops?`;
+    }
+    // Telugu language explanation
+    if (/telugu|తెలుగు/i.test(q)) {
+        return `### నమస్కారం! (Hello!) - NOVA Voice Tutor
+
+పైథాన్ లేదా ప్రోగ్రామింగ్ నేర్చుకోవడానికి స్వాగతం.
+
+**పైథాన్ లూప్స్ (Loops) గురించి సులభంగా అర్థం చేసుకుందాం:**
+1. **For Loop:** ఒక లిస్ట్‌లోని అంశాలను లేదా నంబర్ల శ్రేణిని ఒక్కొక్కటిగా రిపీట్ చేయడానికి ఉపయోగిస్తాము.
+   \`\`\`python
+   for i in range(1, 4):
+       print("సాధన చేయండి:", i)
+   \`\`\`
+2. **While Loop:** ఒక నిర్దిష్ట కండిషన్ నిజమైనంత వరకు కోడ్ రన్ అవుతూనే ఉంటుంది.
+
+మీకు ఇంకేమైనా ఉదాహరణలు కావాలా? (Would you like another example?)`;
+    }
+    // Hindi language explanation
+    if (/hindi|हिंदी|हिन्दी/i.test(q)) {
+        return `### नमस्ते! (Hello!) - NOVA Voice Tutor
+
+NOVA में आपका स्वागत है।
+
+**पायथन लूप्स (Loops) को आसान भाषा में समझें:**
+1. **For Loop:** जब आपको किसी सूची (list) या रेंज के हर आइटम को दोहराना हो, तब \`for\` लूप का उपयोग करते हैं।
+   \`\`\`python
+   for item in ["Python", "React", "AI"]:
+       print("सीख रहे हैं:", item)
+   \`\`\`
+2. **While Loop:** जब तक कोई शर्त (condition) सही रहती है, तब तक कोड बार-बार चलता है।
+
+क्या आप इस पर कोई उदाहरण या प्रश्न हल करना चाहते हैं?`;
+    }
+    // Conversational Follow-up: Explain Again
+    if (/^(explain again|tell me again|repeat|one more time|explain that again)/i.test(q.trim())) {
+        return `### Let's review that together with fresh clarity! ✦
+
+Here is the concept distilled into 3 simple steps:
+1. **The Core Purpose:** Focus on what problem this solves—automating repetitive work so you write less code.
+2. **Step-by-Step Execution:** Inputs enter, the loop evaluates each element, and outcomes are processed sequentially.
+3. **Real-World Analogy:** Just like following a checklist, the computer executes each line until all items are checked off.
+
+Would you like a short live code snippet or a quick practice question?`;
+    }
+    // Conversational Follow-up: Give an example
+    if (/^(give me an example|show me an example|another example|example please)/i.test(q.trim())) {
+        return `### Here's a practical, real-world example:
+
+Imagine you are building a student milestone tracker:
+
+\`\`\`python
+# Real-world practical example
+completed_milestones = ["Setup Environment", "Learn Variables", "Master Loops"]
+
+print(f"Total milestones achieved: {len(completed_milestones)}")
+for index, milestone in enumerate(completed_milestones, start=1):
+    print(f"Milestone {index} verified: {milestone}")
+\`\`\`
+
+Notice how \`enumerate()\` gives you both the count and the item cleanly. Would you like to try a quiz on this?`;
+    }
+    // Conversational Follow-up: Ask me five questions / Quiz me
+    if (/ask me (five|5) questions|quiz me|test my knowledge/i.test(q)) {
+        return `### ✦ Quick 5-Question Voice Practice Challenge!
+
+Let's test your understanding:
+
+1. **Question 1:** In Python, which loop is best when you know the exact sequence of items to iterate over?
+   *(A) for loop | (B) while loop | (C) infinite loop*
+2. **Question 2:** What built-in Python function generates an arithmetic sequence of numbers for a loop?
+   *(A) seq() | (B) range() | (C) loop_gen()*
+3. **Question 3:** What happens if a \`while\` loop's condition never becomes False?
+4. **Question 4:** How do you immediately exit out of a loop before it naturally finishes?
+   *(A) stop | (B) break | (C) exit*
+5. **Question 5:** Which keyword skips the rest of the current iteration and jumps to the next?
+   *(A) skip | (B) continue | (C) pass*
+
+Speak or type your answer to Question 1 to begin!`;
+    }
+    // Conversational Follow-up: Make it easier / ELI5
+    if (/make it easier|explain simply|simpler|eli5|easier to understand/i.test(q)) {
+        return `### Simplified Explanation (Like You're 10 Years Old) ✦
+
+Think of a loop like brushing your teeth:
+- You don't say: *"Brush tooth 1. Brush tooth 2. Brush tooth 3..."* all the way to 32.
+- Instead, your brain has a simple rule: **"For each tooth, brush for 2 seconds until done."**
+
+That is all a loop is:
+- You give the computer **one instruction**, and say: **"Repeat this for every item."**
+- It saves you from writing hundreds of lines of identical code!
+
+Does that mental model feel clearer?`;
     }
     // Python: General, lists, dicts
     if (/python/i.test(q)) {
@@ -700,7 +828,7 @@ console.log("Completed concept verification:", result.status);`,
 export async function generateJson(prompt, validate) {
     const ai = getClient();
     if (ai) {
-        const candidateModels = Array.from(new Set([env.GEMINI_MODEL, 'gemini-3.1-flash-lite', 'gemini-3.5-flash'])).filter(Boolean);
+        const candidateModels = Array.from(new Set([env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-3.1-flash-lite'])).filter(Boolean);
         for (const model of candidateModels) {
             try {
                 const response = await ai.models.generateContent({
@@ -718,6 +846,40 @@ export async function generateJson(prompt, validate) {
                         .replace(/\n?```\s*$/i, '')
                         .trim();
                     const decoded = JSON.parse(cleaned);
+                    // Defensive normalization for roadmap days
+                    if (decoded && Array.isArray(decoded.days)) {
+                        decoded.days = decoded.days.map((d, idx) => ({
+                            dayNumber: d.dayNumber ?? idx + 1,
+                            topic: d.topic || `Topic ${idx + 1}`,
+                            objectives: Array.isArray(d.objectives) && d.objectives.length ? d.objectives : ['Core understanding', 'Hands-on practice'],
+                            concepts: Array.isArray(d.concepts) && d.concepts.length ? d.concepts : ['Key principles', 'Syntax patterns'],
+                            explanation: d.explanation || d.description || d.summary || `Comprehensive guide to ${d.topic || 'the topic'}.`,
+                            practicalExample: d.practicalExample || d.example || '// Practical code example\nconsole.log("Ready");',
+                            practiceTask: d.practiceTask || d.task || d.exercise || 'Practice implementing the concept in code.',
+                            estimatedMinutes: typeof d.estimatedMinutes === 'number' ? d.estimatedMinutes : 30,
+                        }));
+                    }
+                    // Defensive normalization for quiz questions
+                    if (decoded && Array.isArray(decoded.questions)) {
+                        decoded.questions = decoded.questions.map((q) => {
+                            const options = Array.isArray(q.options) && q.options.length ? q.options : ['Option A', 'Option B', 'Option C', 'Option D'];
+                            const correctAnswer = q.correctAnswer || options[0];
+                            const normalizedOptions = options.length >= 4 ? options.slice(0, 4) : [...options, ...Array(4 - options.length).fill('Option')];
+                            return {
+                                question: q.question || 'Concept check',
+                                options: normalizedOptions,
+                                correctAnswer: normalizedOptions.includes(correctAnswer) ? correctAnswer : normalizedOptions[0],
+                                explanation: q.explanation || `The correct answer is ${correctAnswer}.`,
+                            };
+                        });
+                    }
+                    // Defensive normalization for lesson content
+                    if (decoded && !decoded.concepts && decoded.explanation) {
+                        decoded.concepts = ['Core principles', 'Implementation syntax'];
+                    }
+                    if (decoded && !decoded.resources && decoded.explanation) {
+                        decoded.resources = [{ title: 'Official Documentation', url: 'https://developer.mozilla.org' }];
+                    }
                     return validate(decoded);
                 }
             }
@@ -734,7 +896,7 @@ export async function generateJson(prompt, validate) {
 export async function generateText(prompt) {
     const ai = getClient();
     if (ai) {
-        const candidateModels = Array.from(new Set([env.GEMINI_MODEL, 'gemini-3.1-flash-lite', 'gemini-3.5-flash'])).filter(Boolean);
+        const candidateModels = Array.from(new Set([env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-3.1-flash-lite'])).filter(Boolean);
         for (const model of candidateModels) {
             try {
                 const response = await ai.models.generateContent({

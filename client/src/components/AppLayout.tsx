@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   Bell, BookOpen, Bot, ChevronDown, Compass, GraduationCap, LayoutDashboard,
-  Library, LogOut, Menu, MessageSquare, Settings2, Sparkles, Trophy, Users, X,
+  Library, LogOut, Menu, Settings2, Sparkles, Trophy, Users,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -14,7 +14,7 @@ const mainLinks = [
 ];
 
 const communityLinks = [
-  { to: '/assistant', label: 'NOVA Socratic AI', icon: Bot },
+  { to: '/assistant', label: 'NOVA Voice Tutor', icon: Bot },
   { to: '/skillx', label: 'SkillX Community', icon: Users },
   { to: '/progress', label: 'Mastery Metrics', icon: Sparkles },
 ];
@@ -101,16 +101,8 @@ export function AppLayout() {
           onClick={() => setMobileOpen(false)}
         >
           <Settings2 size={18} strokeWidth={1.8} aria-hidden="true" />
-          <span>Settings & Focus</span>
+          <span>Settings & Profile</span>
         </NavLink>
-
-        <div className="sidebar-help">
-          <div className="help-spark">
-            <MessageSquare size={15} aria-hidden="true" />
-          </div>
-          <strong className="block font-bold text-ink">Deliberate Study</strong>
-          <p>Compound small daily milestones into verified domain mastery.</p>
-        </div>
       </div>
     </aside>
   );
@@ -192,14 +184,6 @@ export function AppLayout() {
                 </div>
               )}
             </div>
-
-            <button
-              className="icon-button mobile-close"
-              aria-label="Close navigation"
-              onClick={() => setMobileOpen(false)}
-            >
-              <X size={20} />
-            </button>
           </div>
         </header>
 

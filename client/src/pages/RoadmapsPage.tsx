@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { ArrowRight, BookOpen, Check, ChevronDown, ChevronUp, Clock3, Plus, Sparkles, Target, Trash2 } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, ChevronDown, ChevronUp, Clock3, Plus, Target, Trash2 } from 'lucide-react';
 import { Button, Card, EmptyState, ErrorState, Field, LoadingState, PageHeader, ProgressBar } from '../components/ui';
 import { api, jsonBody } from '../services/api';
 import { useApiData } from '../hooks/useApiData';
@@ -61,8 +61,12 @@ export function RoadmapsPage() {
   }
 
   return <div className="page-stack">
-    <PageHeader eyebrow="YOUR LEARNING PATHS" title="Roadmaps" description="Make a big learning goal feel a little more doable, one day at a time." action={<Button onClick={() => setShowForm((value) => !value)}><Plus size={16} /> Create roadmap</Button>} />
-    <div className="roadmap-intro-strip"><span className="intro-strip-icon"><Sparkles size={18} /></span><p><strong>{activeCount} active {activeCount === 1 ? 'path' : 'paths'}.</strong> You set the pace. NOVA helps you find the next step.</p><span className="intro-strip-mark">✦</span></div>
+    <PageHeader
+      eyebrow={activeCount ? `${activeCount} ACTIVE LEARNING PATHS` : 'YOUR LEARNING PATHS'}
+      title="Roadmaps"
+      description="Make a big learning goal feel manageable, one deliberate day at a time."
+      action={<Button onClick={() => setShowForm((value) => !value)}><Plus size={16} /> Create roadmap</Button>}
+    />
     {showForm && <Card className="roadmap-create-card"><div className="card-heading"><div><p className="eyebrow">A PLAN MADE FOR YOU</p><h2>What would you like to learn?</h2></div></div>
       {formError && <ErrorState message={formError} />}
       <form onSubmit={createRoadmap} className="roadmap-form">

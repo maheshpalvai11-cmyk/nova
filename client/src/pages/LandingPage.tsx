@@ -1,6 +1,6 @@
 import {
   ArrowDown, ArrowRight, ArrowUpRight, BookOpenCheck, BrainCircuit,
-  Check, Compass, GraduationCap, ShieldCheck, Sparkles, Target, Trophy, UsersRound,
+  Check, Compass, GraduationCap, Mic, ShieldCheck, Sparkles, Target, Trophy, UsersRound,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -12,10 +12,10 @@ const curriculumFeatures = [
     tag: 'Curriculum',
   },
   {
-    icon: BrainCircuit,
-    title: 'Precision Socratic AI Mentor',
-    text: 'Engage with an intelligent AI tutor tuned to explain trade-offs, parse edge cases, and debug theoretical bottlenecks.',
-    tag: 'Tutor',
+    icon: Mic,
+    title: 'Voice-First AI Tutor & Mentor',
+    text: 'Speak naturally to NOVA in English, Hindi, or Telugu. Receive instantaneous spoken explanations, audio debugging, and voice practice.',
+    tag: 'Voice AI',
   },
   {
     icon: BookOpenCheck,

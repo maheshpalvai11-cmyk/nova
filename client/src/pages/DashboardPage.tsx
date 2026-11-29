@@ -1,6 +1,6 @@
 import {
-  ArrowRight, BookOpen, BookOpenCheck, BrainCircuit, CalendarDays,
-  Clock3, Compass, Flame, Plus, Sparkles, Target, Trophy,
+  ArrowRight, BookOpen, BookOpenCheck, CalendarDays,
+  Clock3, Compass, Flame, Mic, Sparkles, Target, Trophy,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card, EmptyState, ErrorState, LoadingState, PageHeader, ProgressBar } from '../components/ui';
@@ -54,11 +54,11 @@ export function DashboardPage() {
         action={
           <Link
             className="button button-primary"
-            to="/roadmaps"
-            aria-label="Create a new roadmap"
+            to="/assistant"
+            aria-label="Start voice session with NOVA AI"
           >
-            <Plus size={16} aria-hidden="true" />
-            <span>Create a roadmap</span>
+            <Mic size={16} aria-hidden="true" />
+            <span>Talk with NOVA</span>
           </Link>
         }
       />
@@ -341,10 +341,10 @@ export function DashboardPage() {
         <div className="quick-action-grid">
           <Link className="quick-action group" to="/assistant">
             <span className="quick-icon" aria-hidden="true">
-              <BrainCircuit size={19} />
+              <Mic size={19} />
             </span>
-            <strong className="group-hover:text-brand transition-colors">NOVA Socratic AI</strong>
-            <small>Dissect complex algorithms and trade-offs</small>
+            <strong className="group-hover:text-brand transition-colors">NOVA Voice Tutor</strong>
+            <small>Conversational spoken explanations & audio Q&A</small>
             <ArrowRight size={15} aria-hidden="true" />
           </Link>
 

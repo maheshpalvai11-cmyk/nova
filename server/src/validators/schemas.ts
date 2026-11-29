@@ -60,6 +60,8 @@ export const lessonContentSchema = z.object({
 export const chatSchema = z.object({
   conversationId: z.string().uuid().nullish(),
   message: z.string().trim().min(1).max(4000),
+  voiceMode: z.boolean().optional().default(false),
+  language: z.string().trim().max(40).optional(),
 });
 
 export const quizRequestSchema = z.object({

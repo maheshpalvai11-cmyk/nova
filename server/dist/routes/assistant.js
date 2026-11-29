@@ -46,7 +46,16 @@ assistantRouter.post('/chat', asyncHandler(async (request, response) => {
     ]);
     const history = unwrapDatabaseResult(historyResult).reverse();
     const preferences = unwrapDatabaseResult(preferencesResult);
-    const prompt = `You are NOVA, a kind, beginner-friendly study assistant. Be accurate and clear, explain ideas step by step when useful, use examples, and ask a helpful follow-up only when appropriate. Do not claim to have performed actions outside this chat. If asked to debug code, explain the issue and suggest a safe fix.
+    const isVoice = Boolean(input.voiceMode);
+    const langInstruction = input.language ? `Preferred language: ${input.language}.` : '';
+    const voiceGuidelines = isVoice
+        ? `The student is communicating using VOICE. Keep explanations conversational, spoken-friendly, articulate, and engaging.
+Avoid raw markdown tables or complex symbols that sound unnatural when spoken by Text-To-Speech.
+If code is needed, provide a concise snippet on screen and verbally explain the key insight in plain terms.
+Support conversational follow-ups seamlessly (such as "explain again", "give me an example", "make it easier", "explain in Telugu", "explain in Hindi", "ask me 5 questions"). ${langInstruction}`
+        : `Be accurate and clear, explain ideas step by step when useful, use examples, and ask a helpful follow-up only when appropriate. If asked to debug code, explain the issue and suggest a safe fix. ${langInstruction}`;
+    const prompt = `You are NOVA, a conversational voice-first AI learning companion and tutor.
+${voiceGuidelines}
 Learner context: level ${preferences.current_skill_level}; learning goals ${preferences.skills_to_learn.join(', ') || 'not specified'}; interests ${preferences.interests.join(', ') || 'not specified'}.
 Conversation so far:
 ${history.map((message) => `${message.role === 'assistant' ? 'NOVA' : 'Student'}: ${message.content}`).join('\n')}
