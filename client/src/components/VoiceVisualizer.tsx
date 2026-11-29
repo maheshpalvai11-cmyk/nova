@@ -1,13 +1,13 @@
 import type { VoiceState } from '../hooks/useVoiceTutor';
 import {
-  AlertCircle, Loader2, Mic, MicOff, Pause, Play,
-  Square, Volume2, Zap,
+  AlertCircle, Loader2, Mic, MicOff,
+  Square, Volume2,
 } from 'lucide-react';
 
 interface VoiceVisualizerProps {
   state: VoiceState;
   audioLevel: number;
-  isMuted: boolean;
+  isMuted?: boolean;
   continuousMode?: boolean;
   isSessionActive?: boolean;
   onMicClick: () => void;
@@ -22,15 +22,8 @@ interface VoiceVisualizerProps {
 export function VoiceVisualizer({
   state,
   audioLevel,
-  isMuted,
-  continuousMode = true,
-  isSessionActive = false,
   onMicClick,
   onInterrupt,
-  onStartSession,
-  onPauseSession,
-  onResumeSession,
-  onEndSession,
   permissionDenied,
 }: VoiceVisualizerProps) {
   // Compute dynamic scale and wave bar heights based on audioLevel (0.0 to 1.0)
@@ -39,22 +32,27 @@ export function VoiceVisualizer({
 
   return (
     <div className="voice-visualizer-container flex flex-col items-center justify-center py-4 select-none w-full max-w-xl mx-auto">
-      {/* Session Active Badge */}
+      {/* Voice Status Badge */}
       <div className="flex items-center gap-2 mb-2">
-        {isSessionActive ? (
+        {state === 'listening' ? (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#790b13] text-[#fff0dc] text-[11px] font-bold shadow-sm animate-pulse">
+            <span className="w-2 h-2 rounded-full bg-[#fff0dc]" />
+            Listening to your voice...
+          </span>
+        ) : state === 'speaking' ? (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800 shadow-sm animate-fadeIn">
             <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
-            Two-Way Voice Session Live {continuousMode ? '(Hands-Free Mode)' : ''}
+            NOVA is speaking
           </span>
-        ) : state === 'paused' ? (
+        ) : state === 'processing' ? (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800 shadow-sm">
-            <span className="w-2 h-2 rounded-full bg-amber-500" />
-            Voice Session Paused
+            <Loader2 size={12} className="animate-spin text-amber-700" />
+            Thinking...
           </span>
         ) : (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#faf4ed] border border-[#eadccd] text-[11px] font-semibold text-muted">
             <span className="w-2 h-2 rounded-full bg-[#790b13]" />
-            Continuous Hands-Free Mode Ready
+            Voice Companion Ready
           </span>
         )}
       </div>
@@ -99,12 +97,12 @@ export function VoiceVisualizer({
           type="button"
           aria-label={
             state === 'listening'
-              ? 'Listening to you. Tap to pause.'
+              ? 'Listening to you. Tap to stop and send.'
               : state === 'speaking'
-              ? 'NOVA speaking. Tap to interrupt and speak.'
+              ? 'NOVA speaking. Tap to stop speaking.'
               : state === 'processing'
               ? 'Formulating response...'
-              : 'Start continuous two-way voice conversation'
+              : 'Tap to start listening'
           }
           className={`relative z-10 w-28 h-28 rounded-full flex flex-col items-center justify-center shadow-xl transition-all duration-300 transform active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#790b13]/30 ${
             state === 'listening'
@@ -120,13 +118,13 @@ export function VoiceVisualizer({
         >
           {state === 'listening' ? (
             <>
-              <Mic size={36} className="animate-pulse" />
-              <span className="text-[10px] font-bold tracking-wider uppercase mt-1">Listening</span>
+              <Square size={28} fill="currentColor" className="animate-pulse" />
+              <span className="text-[10px] font-bold tracking-wider uppercase mt-1">Stop</span>
             </>
           ) : state === 'speaking' ? (
             <>
-              <Volume2 size={36} className="animate-bounce" />
-              <span className="text-[10px] font-bold tracking-wider uppercase mt-1 text-amber-200">Interrupt</span>
+              <Square size={28} fill="currentColor" />
+              <span className="text-[10px] font-bold tracking-wider uppercase mt-1 text-amber-200">Stop</span>
             </>
           ) : state === 'processing' ? (
             <>
@@ -141,7 +139,7 @@ export function VoiceVisualizer({
           ) : (
             <>
               <Mic size={36} />
-              <span className="text-[10px] font-bold tracking-wider uppercase mt-1">Start Voice</span>
+              <span className="text-[10px] font-bold tracking-wider uppercase mt-1">Speak</span>
             </>
           )}
         </button>
@@ -184,7 +182,7 @@ export function VoiceVisualizer({
         {state === 'listening' ? (
           <p className="text-sm font-semibold text-[#790b13] flex items-center justify-center gap-1.5">
             <span className="inline-block w-2 h-2 rounded-full bg-[#790b13] animate-ping" />
-            NOVA is listening... Speak your question naturally
+            NOVA is listening... Speak your question, then tap Stop
           </p>
         ) : state === 'processing' ? (
           <p className="text-sm font-semibold text-[#c5852c] flex items-center justify-center gap-1.5">
@@ -192,22 +190,10 @@ export function VoiceVisualizer({
             NOVA is thinking and preparing your spoken answer...
           </p>
         ) : state === 'speaking' ? (
-          <div className="flex flex-col items-center gap-1">
-            <p className="text-sm font-semibold text-[#1e6945] flex items-center justify-center gap-1.5">
-              <Volume2 size={14} className="animate-pulse" />
-              NOVA is speaking aloud {isMuted && '(Muted)'}
-            </p>
-            {onInterrupt && (
-              <button
-                type="button"
-                onClick={onInterrupt}
-                className="mt-1 inline-flex items-center gap-1.5 px-3 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-lg text-xs font-bold transition-all shadow-sm animate-bounce"
-              >
-                <Zap size={13} className="text-amber-700" />
-                <span>Tap to Interrupt NOVA & Speak</span>
-              </button>
-            )}
-          </div>
+          <p className="text-sm font-semibold text-[#1e6945] flex items-center justify-center gap-1.5">
+            <Volume2 size={14} className="animate-pulse" />
+            NOVA is speaking... Tap Stop anytime to speak again
+          </p>
         ) : permissionDenied ? (
           <p className="text-xs font-semibold text-rose-700 flex items-center justify-center gap-1">
             <AlertCircle size={14} />
@@ -215,55 +201,48 @@ export function VoiceVisualizer({
           </p>
         ) : (
           <p className="text-xs text-muted font-medium">
-            Tap the button to start two-way continuous voice dialogue with NOVA
+            Tap Start Listening to speak with NOVA
           </p>
         )}
       </div>
 
-      {/* Real-time Session Lifecycle Controls Bar */}
+      {/* Simplified Voice Control Bar: Just Listening and Stopping */}
       <div className="flex items-center gap-2 mt-4 pt-3 border-t border-[#eadccd]/60 w-full justify-center">
-        {!isSessionActive ? (
+        {state === 'listening' ? (
           <button
             type="button"
-            onClick={onStartSession || onMicClick}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#790b13] hover:bg-[#8f1019] text-[#fff0dc] text-xs font-bold rounded-xl shadow-sm transition-all"
+            onClick={onMicClick}
+            className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#790b13] hover:bg-[#8f1019] text-[#fff0dc] text-xs font-bold rounded-xl shadow-md transition-all active:scale-95"
+            title="Stop listening and get answer"
           >
-            <Play size={13} />
-            <span>Start Two-Way Conversation</span>
+            <Square size={13} fill="currentColor" />
+            <span>Stop Listening</span>
           </button>
-        ) : (
-          <div className="flex items-center gap-2">
-            {state === 'speaking' && onInterrupt && (
-              <button
-                type="button"
-                onClick={onInterrupt}
-                className="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-lg text-xs font-bold transition-colors"
-                title="Interrupt NOVA and ask your next question"
-              >
-                <Zap size={13} />
-                <span>Interrupt</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={state === 'paused' ? onResumeSession : onPauseSession}
-              className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#faf4ed] hover:bg-[#f4dec6] text-ink border border-[#eadccd] rounded-lg text-xs font-semibold transition-colors"
-            >
-              {state === 'paused' ? <Play size={13} /> : <Pause size={13} />}
-              <span>{state === 'paused' ? 'Resume' : 'Pause'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onEndSession}
-              className="inline-flex items-center gap-1 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold transition-colors"
-              title="End this voice session"
-            >
-              <Square size={13} />
-              <span>End Session</span>
-            </button>
+        ) : state === 'speaking' ? (
+          <button
+            type="button"
+            onClick={onInterrupt || onMicClick}
+            className="inline-flex items-center gap-2 px-6 py-2.5 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95"
+            title="Stop NOVA speaking and ask your next question"
+          >
+            <Square size={13} fill="currentColor" />
+            <span>Stop Speaking</span>
+          </button>
+        ) : state === 'processing' ? (
+          <div className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#faf4ed] text-[#790b13] border border-[#eadccd] rounded-xl text-xs font-bold">
+            <Loader2 size={14} className="animate-spin" />
+            <span>Thinking...</span>
           </div>
+        ) : (
+          <button
+            type="button"
+            onClick={onMicClick}
+            className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#790b13] hover:bg-[#8f1019] text-[#fff0dc] text-xs font-bold rounded-xl shadow-md transition-all active:scale-95"
+            title="Start listening"
+          >
+            <Mic size={15} />
+            <span>Start Listening</span>
+          </button>
         )}
       </div>
     </div>

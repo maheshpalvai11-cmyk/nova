@@ -23,7 +23,7 @@ describe('Gemini and AI fallback service', () => {
     expect(reactText.toLowerCase()).toMatch(/state|render|component/);
   });
 
-  it('supports the complete two-way voice dialogue acceptance scenario: loops -> real-life example -> short quiz -> answer evaluation', { timeout: 45_000 }, async () => {
+  it('supports the complete two-way voice dialogue acceptance scenario: loops -> real-life example -> short quiz -> answer evaluation', { timeout: 80_000 }, async () => {
     // Turn 1: Teach me Python loops
     const loopsResponse = await generateText('Student: Teach me Python loops.');
     expect(loopsResponse.toLowerCase()).toContain('loop');

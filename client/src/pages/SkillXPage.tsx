@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
-  ArrowLeft, ArrowRight, Mic,
-  Plus, Radio, Search, Send, Users, UsersRound, Volume2, VolumeX,
+  ArrowLeft, ArrowRight, Mic, Plus,
+  Search, Send, Square, Users, UsersRound, Volume2,
 } from 'lucide-react';
 import { Button, Card, EmptyState, ErrorState, Field, LoadingState, PageHeader } from '../components/ui';
 import { api, jsonBody } from '../services/api';
@@ -23,17 +23,9 @@ function GroupChat({ group, onClose }: { group: Group; onClose: () => void }) {
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [voiceRoomOpen, setVoiceRoomOpen] = useState(false);
-  const [autoBroadcast, setAutoBroadcast] = useState(true);
-  const [autoReadIncoming, setAutoReadIncoming] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const previousCountRef = useRef(0);
   const loadingMessagesRef = useRef(false);
-
-  const autoBroadcastRef = useRef(autoBroadcast);
-  autoBroadcastRef.current = autoBroadcast;
-  const autoReadIncomingRef = useRef(autoReadIncoming);
-  autoReadIncomingRef.current = autoReadIncoming;
 
   const sendContentRef = useRef<(content: string) => Promise<void>>(async () => {});
 
@@ -44,9 +36,7 @@ function GroupChat({ group, onClose }: { group: Group; onClose: () => void }) {
       const clean = spokenText.trim();
       if (clean) {
         setDraft(clean);
-        if (autoBroadcastRef.current) {
-          void sendContentRef.current(clean);
-        }
+        void sendContentRef.current(clean);
       }
     },
     onError: (errMsg) => setError(errMsg),
@@ -78,12 +68,6 @@ function GroupChat({ group, onClose }: { group: Group; onClose: () => void }) {
         const items = await api<GroupMessage[]>(`/skillx/groups/${group.id}/messages`);
         if (!active) return;
         setMessages(items);
-        if (autoReadIncomingRef.current && items.length > previousCountRef.current && previousCountRef.current > 0) {
-          const newest = items[items.length - 1];
-          if (newest && newest.senderId !== user?.id) {
-            speakRef.current(`${newest.senderName} said: ${newest.content}`);
-          }
-        }
         previousCountRef.current = items.length;
       } catch (caught: unknown) {
         if (active) setError(caught instanceof Error ? caught.message : 'Group messages could not be loaded.');
@@ -136,39 +120,39 @@ function GroupChat({ group, onClose }: { group: Group; onClose: () => void }) {
       </div>
 
       <div className="flex items-center gap-2">
-        {/* Toggle Live Voice Discussion Room */}
+        {/* Simple Voice Discussion Button: Start Listening / Stop Listening */}
         <button
           type="button"
           onClick={() => {
-            if (voiceRoomOpen) {
-              voice.stopSpeaking();
+            if (voice.voiceState === 'listening') {
               voice.stopListening();
-              setVoiceRoomOpen(false);
+              const textToSend = (draft || voice.transcript).trim();
+              if (textToSend) {
+                void sendContent(textToSend);
+                voice.reset();
+              }
             } else {
-              setVoiceRoomOpen(true);
               void voice.startListening();
             }
           }}
           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
-            voiceRoomOpen
+            voice.voiceState === 'listening'
               ? 'bg-[#790b13] text-[#fff0dc] border-[#790b13] shadow-sm animate-pulse'
               : 'bg-[#faf4ed] text-ink hover:text-[#790b13] border-[#eadccd]'
           }`}
-          title="Toggle live voice chat discussion room"
+          title={voice.voiceState === 'listening' ? 'Stop Listening & Send' : 'Start Voice Discussion'}
         >
-          <Mic size={14} />
-          <span>{voiceRoomOpen ? 'Voice Discussion Active' : 'Start Voice Chat'}</span>
-        </button>
-
-        {/* Read incoming aloud toggle */}
-        <button
-          type="button"
-          onClick={() => setAutoReadIncoming((prev) => !prev)}
-          className={`icon-button ${autoReadIncoming ? 'text-[#790b13]' : 'text-muted'}`}
-          title={autoReadIncoming ? 'Auto-reading incoming messages aloud (On)' : 'Read incoming messages aloud (Off)'}
-          aria-label="Toggle auto read incoming messages"
-        >
-          {autoReadIncoming ? <Volume2 size={16} /> : <VolumeX size={16} />}
+          {voice.voiceState === 'listening' ? (
+            <>
+              <Square size={12} fill="currentColor" />
+              <span>Stop Listening</span>
+            </>
+          ) : (
+            <>
+              <Mic size={14} />
+              <span>Voice Discussion</span>
+            </>
+          )}
         </button>
 
         <span className="chat-online hidden sm:flex"><i /> Group space</span>
@@ -177,81 +161,56 @@ function GroupChat({ group, onClose }: { group: Group; onClose: () => void }) {
 
     {error && <ErrorState message={error} />}
 
-    {/* Live Voice Discussion Room Banner */}
-    {voiceRoomOpen && (
-      <div className="p-3.5 mx-4 my-2 rounded-xl bg-[#faf4ed] border border-[#eadccd] flex flex-col gap-2.5 animate-fadeIn">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-[#790b13] flex items-center gap-1.5">
-            <Radio size={14} className="animate-pulse" />
-            Live Voice Discussion Channel Active
-          </span>
-          <span className="text-[11px] text-muted font-medium">
-            {voice.voiceState === 'listening' ? 'Listening to your voice...' : 'Speak into your mic to discuss'}
-          </span>
-        </div>
-
-        {/* Dynamic audio waveform */}
-        <div className="flex items-center justify-center gap-1 h-6 py-1" aria-hidden="true">
-          {[0.3, 0.6, 1.0, 0.7, 0.4, 0.9, 0.5, 0.8, 0.3].map((m, i) => (
-            <span
-              key={i}
-              className={`w-1 rounded-full transition-all duration-150 ${
-                voice.voiceState === 'listening' ? 'bg-[#790b13]' : 'bg-[#eadccd]'
-              }`}
-              style={{
-                height: `${Math.max(20, Math.min(100, voice.audioLevel * 100 * m + 20))}%`,
-              }}
-            />
-          ))}
-        </div>
-
-        {/* Live spoken preview & Broadcast button */}
-        <div className="flex items-center justify-between gap-2 bg-white p-2 rounded-lg border border-[#eadccd]">
-          <p className="text-xs text-ink font-medium flex-1 truncate">
+    {/* Live Voice Discussion: Just Simple Listening and Stopping */}
+    {voice.voiceState === 'listening' && (
+      <div className="p-3 mx-4 my-2 rounded-xl bg-[#faf4ed] border border-[#790b13]/40 flex items-center justify-between gap-3 animate-fadeIn">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#790b13] animate-ping shrink-0" />
+          <div className="flex items-center gap-1 h-5" aria-hidden="true">
+            {[0.4, 0.9, 0.5, 1.0, 0.7, 0.4].map((m, i) => (
+              <span
+                key={i}
+                className="w-1 bg-[#790b13] rounded-full transition-all duration-150"
+                style={{
+                  height: `${Math.max(25, Math.min(100, voice.audioLevel * 100 * m + 25))}%`,
+                }}
+              />
+            ))}
+          </div>
+          <p className="text-xs text-ink font-medium truncate">
             {voice.transcript || voice.interimTranscript || (
-              <span className="text-muted italic">Speak directly to discuss with your group...</span>
+              <span className="text-muted italic">Listening... Speak your message now</span>
             )}
           </p>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            disabled={!voice.transcript.trim() || busy}
             onClick={() => {
-              if (voice.transcript.trim()) {
-                void sendContent(voice.transcript.trim());
+              voice.stopListening();
+              const textToSend = (draft || voice.transcript).trim();
+              if (textToSend) {
+                void sendContent(textToSend);
                 voice.reset();
               }
             }}
-            className="px-2.5 py-1 bg-[#790b13] hover:bg-[#8f1019] text-[#fff0dc] text-xs font-bold rounded-md disabled:opacity-50 transition-colors shrink-0"
+            className="px-3 py-1.5 bg-[#790b13] hover:bg-[#8f1019] text-[#fff0dc] text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5"
+            title="Stop listening and send"
           >
-            Broadcast Message
+            <Square size={11} fill="currentColor" />
+            <span>Stop & Send</span>
           </button>
-        </div>
-
-        <div className="flex items-center justify-between text-[11px] text-muted">
-          <label className="flex items-center gap-1.5 cursor-pointer">
-            <input
-              id="group-auto-send-voice"
-              name="autoSendVoice"
-              type="checkbox"
-              checked={autoBroadcast}
-              onChange={(e) => setAutoBroadcast(e.target.checked)}
-              className="accent-[#790b13]"
-            />
-            <span>Auto-send voice when finished speaking</span>
-          </label>
-
           <button
             type="button"
             onClick={() => {
-              if (voice.voiceState === 'listening') {
-                voice.stopListening();
-              } else {
-                void voice.startListening();
-              }
+              voice.stopListening();
+              voice.reset();
             }}
-            className="font-bold text-[#790b13] hover:underline"
+            className="px-2 py-1.5 text-xs text-muted hover:text-ink font-medium rounded-lg"
+            title="Cancel"
           >
-            {voice.voiceState === 'listening' ? 'Mute Microphone' : 'Unmute & Speak'}
+            Cancel
           </button>
         </div>
       </div>
@@ -304,21 +263,34 @@ function GroupChat({ group, onClose }: { group: Group; onClose: () => void }) {
         onClick={() => {
           if (voice.voiceState === 'listening') {
             voice.stopListening();
+            const textToSend = (draft || voice.transcript).trim();
+            if (textToSend) {
+              void sendContent(textToSend);
+              voice.reset();
+            }
           } else {
-            setVoiceRoomOpen(true);
             void voice.startListening();
           }
         }}
-        className={`px-2.5 py-1 text-xs font-semibold rounded-md border flex items-center gap-1 transition-all ${
+        className={`px-3 py-1.5 text-xs font-semibold rounded-lg border flex items-center gap-1.5 transition-all ${
           voice.voiceState === 'listening'
-            ? 'bg-[#790b13] text-[#fff0dc] border-[#790b13]'
+            ? 'bg-[#790b13] text-[#fff0dc] border-[#790b13] animate-pulse'
             : 'bg-[#faf4ed] text-ink hover:text-[#790b13] border-[#eadccd]'
         }`}
-        title="Voice discuss with group"
-        aria-label="Voice discuss with group"
+        title={voice.voiceState === 'listening' ? 'Stop Listening & Send' : 'Speak with Voice'}
+        aria-label={voice.voiceState === 'listening' ? 'Stop Listening & Send' : 'Speak with Voice'}
       >
-        <Mic size={14} className={voice.voiceState === 'listening' ? 'animate-pulse' : ''} />
-        <span className="hidden sm:inline">{voice.voiceState === 'listening' ? 'Listening...' : 'Voice'}</span>
+        {voice.voiceState === 'listening' ? (
+          <>
+            <Square size={12} fill="currentColor" />
+            <span>Stop & Send</span>
+          </>
+        ) : (
+          <>
+            <Mic size={14} />
+            <span className="hidden sm:inline">Voice</span>
+          </>
+        )}
       </button>
       <Button disabled={busy || !draft.trim()} aria-label="Send group message">
         <Send size={15} />

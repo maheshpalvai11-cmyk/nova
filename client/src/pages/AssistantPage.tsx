@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight, ArrowUp, BookOpen, Bot, Compass, Globe2, Mic,
-  Plus, RotateCcw, Sparkles, Trash2, Trophy, UserRound, Volume2, VolumeX,
+  Plus, RotateCcw, Sparkles, Trash2, Trophy, UserRound, Volume2,
 } from 'lucide-react';
 import { Button, Card, ErrorState, LoadingState, PageHeader } from '../components/ui';
 import { api, jsonBody } from '../services/api';
@@ -32,7 +32,6 @@ export function AssistantPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [viewMode, setViewMode] = useState<'voice' | 'text'>('voice');
-  const [autoSend, setAutoSend] = useState(true);
   const [pendingTranscript, setPendingTranscript] = useState('');
   const [showTranscript, setShowTranscript] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -142,12 +141,18 @@ export function AssistantPage() {
     setError('');
     if (voice.voiceState === 'listening') {
       voice.stopListening();
+      const query = (pendingTranscript || voice.transcript).trim();
+      if (query) {
+        void executeSend(query, true);
+        setPendingTranscript('');
+        voice.reset();
+      }
     } else if (voice.voiceState === 'speaking') {
       voice.interrupt();
-    } else if (voice.voiceState === 'paused') {
-      voice.resumeSession();
     } else {
-      voice.startSession();
+      setPendingTranscript('');
+      voice.reset();
+      void voice.startListening();
     }
   }
 
@@ -321,16 +326,6 @@ export function AssistantPage() {
                 <RotateCcw size={16} />
               </button>
 
-              {/* Mute / Unmute Voice Toggle */}
-              <button
-                onClick={voice.toggleMute}
-                className="icon-button"
-                title={voice.isMuted ? 'Unmute AI spoken audio' : 'Mute AI spoken audio'}
-                aria-label={voice.isMuted ? 'Unmute audio' : 'Mute audio'}
-              >
-                {voice.isMuted ? <VolumeX size={16} className="text-rose-600" /> : <Volume2 size={16} />}
-              </button>
-
               <span className="chat-online ml-1 hidden sm:flex">
                 <i /> Ready
               </span>
@@ -345,15 +340,8 @@ export function AssistantPage() {
                 <VoiceVisualizer
                   state={voice.voiceState}
                   audioLevel={voice.audioLevel}
-                  isMuted={voice.isMuted}
-                  continuousMode={voice.continuousMode}
-                  isSessionActive={voice.isSessionActive}
                   onMicClick={handleVoiceMicToggle}
                   onInterrupt={voice.interrupt}
-                  onStartSession={voice.startSession}
-                  onPauseSession={voice.pauseSession}
-                  onResumeSession={voice.resumeSession}
-                  onEndSession={voice.endSession}
                   permissionDenied={voice.permissionDenied}
                 />
 
@@ -368,11 +356,11 @@ export function AssistantPage() {
                             Hearing you live:
                           </>
                         ) : (
-                          'Verify / Edit Spoken Query:'
+                          'Your Spoken Question:'
                         )}
                       </span>
                       {voice.voiceState !== 'listening' && (
-                        <span className="text-[10px] text-muted font-medium">Editable before sending</span>
+                        <span className="text-[10px] text-muted font-medium">Ready to send</span>
                       )}
                     </div>
 
@@ -389,46 +377,33 @@ export function AssistantPage() {
                           onChange={(e) => setPendingTranscript(e.target.value)}
                           rows={2}
                           className="w-full p-2 text-xs font-medium text-ink bg-white border border-[#eadccd] rounded-lg focus:outline-none focus:border-[#790b13] resize-none"
-                          placeholder="Verify or edit what NOVA heard..."
+                          placeholder="Your spoken question..."
                         />
-                        <div className="flex items-center justify-between gap-2">
-                          <label htmlFor="auto-send-toggle" className="flex items-center gap-1.5 text-[11px] text-muted cursor-pointer select-none">
-                            <input
-                              id="auto-send-toggle"
-                              name="autoSend"
-                              type="checkbox"
-                              checked={autoSend}
-                              onChange={(e) => setAutoSend(e.target.checked)}
-                              className="accent-[#790b13]"
-                            />
-                            <span>Auto-send voice queries</span>
-                          </label>
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => {
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPendingTranscript('');
+                              voice.reset();
+                            }}
+                            className="px-2.5 py-1 text-xs text-muted hover:text-ink font-medium rounded-md hover:bg-[#f4dec6]/50 transition-colors"
+                          >
+                            Clear
+                          </button>
+                          <Button
+                            size="sm"
+                            onClick={() => {
+                              if (pendingTranscript.trim()) {
+                                void executeSend(pendingTranscript.trim(), true);
                                 setPendingTranscript('');
                                 voice.reset();
-                              }}
-                              className="px-2.5 py-1 text-xs text-muted hover:text-ink font-medium rounded-md hover:bg-[#f4dec6]/50 transition-colors"
-                            >
-                              Clear
-                            </button>
-                            <Button
-                              size="sm"
-                              onClick={() => {
-                                if (pendingTranscript.trim()) {
-                                  void executeSend(pendingTranscript.trim(), true);
-                                  setPendingTranscript('');
-                                  voice.reset();
-                                }
-                              }}
-                              disabled={!pendingTranscript.trim() || busy}
-                            >
-                              <span>Send Spoken Query</span>
-                              <ArrowUp size={14} />
-                            </Button>
-                          </div>
+                              }
+                            }}
+                            disabled={!pendingTranscript.trim() || busy}
+                          >
+                            <span>Send Spoken Query</span>
+                            <ArrowUp size={14} />
+                          </Button>
                         </div>
                       </div>
                     )}
