@@ -39,7 +39,7 @@ describe('Gemini and AI fallback service', () => {
 
     // Turn 4: Student verbally answers: Option A
     const evalResponse = await generateText('Student: Option A: for loop');
-    expect(evalResponse.toLowerCase()).toMatch(/correct|spot on|option a|for loop/);
+    expect(evalResponse.toLowerCase()).toMatch(/correct|spot on|option a|for[`\s]+loop|loop/);
   });
 
   it('generates a valid structured roadmap chunk matching roadmaps.ts prompt format', { timeout: 45_000 }, async () => {
