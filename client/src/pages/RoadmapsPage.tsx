@@ -199,6 +199,7 @@ export function RoadmapsPage() {
             </div>
             <input
               id="roadmap-goal"
+              name="goal"
               required
               maxLength={160}
               value={goal}
@@ -209,14 +210,14 @@ export function RoadmapsPage() {
 
           <div className="form-grid form-grid-three">
             <Field label="Starting level">
-              <select value={level} onChange={(event) => setLevel(event.target.value)}>
+              <select id="roadmap-level-select" name="level" value={level} onChange={(event) => setLevel(event.target.value)}>
                 <option value="beginner">Beginner</option>
                 <option value="intermediate">Intermediate</option>
                 <option value="advanced">Advanced</option>
               </select>
             </Field>
             <Field label="Time each day">
-              <select value={minutes} onChange={(event) => setMinutes(Number(event.target.value))}>
+              <select id="roadmap-minutes-select" name="minutes" value={minutes} onChange={(event) => setMinutes(Number(event.target.value))}>
                 <option value={15}>15 minutes</option>
                 <option value={30}>30 minutes</option>
                 <option value={45}>45 minutes</option>
@@ -225,7 +226,7 @@ export function RoadmapsPage() {
               </select>
             </Field>
             <Field label="Learning duration">
-              <select value={durationDays} onChange={(event) => setDurationDays(Number(event.target.value))}>
+              <select id="roadmap-duration-select" name="durationDays" value={durationDays} onChange={(event) => setDurationDays(Number(event.target.value))}>
                 <option value={7}>7 days</option>
                 <option value={14}>14 days</option>
                 <option value={21}>21 days</option>
@@ -236,7 +237,7 @@ export function RoadmapsPage() {
             </Field>
           </div>
           <Field label="Preferred learning language">
-            <input value={language} maxLength={40} onChange={(event) => setLanguage(event.target.value)} />
+            <input id="roadmap-language" name="language" value={language} maxLength={40} onChange={(event) => setLanguage(event.target.value)} />
           </Field>
           <div className="form-footer">
             <span>Thoughtful steps, sized to fit your day.</span>

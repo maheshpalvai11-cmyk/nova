@@ -167,7 +167,13 @@ export function useVoiceTutor(options: UseVoiceTutorOptions = {}) {
     };
 
     utterance.onerror = (event) => {
-      console.warn('[VoiceTutor] Speech synthesis error:', event);
+      // Normal lifecycle cancellations (user interrupted or navigated away) are handled silently
+      if (event.error === 'canceled' || event.error === 'interrupted') {
+        setVoiceState('idle');
+        currentUtteranceRef.current = null;
+        return;
+      }
+      console.warn('[VoiceTutor] Speech synthesis error:', event.error);
       setVoiceState('idle');
       currentUtteranceRef.current = null;
     };
@@ -250,15 +256,20 @@ export function useVoiceTutor(options: UseVoiceTutorOptions = {}) {
       };
 
       recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
-        console.warn('[VoiceTutor] Speech recognition error event:', event.error);
         stopAudioMeter();
+
+        // Normal lifecycle events (user cancelled/aborted, or silence timeout) should be handled silently
+        if (event.error === 'aborted' || event.error === 'no-speech') {
+          setVoiceState('idle');
+          return;
+        }
+
+        console.warn('[VoiceTutor] Speech recognition error:', event.error);
 
         if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
           setPermissionDenied(true);
           setVoiceState('error');
           optionsRef.current.onError?.('Microphone access was denied. Please allow microphone permissions in your browser address bar.');
-        } else if (event.error === 'no-speech') {
-          setVoiceState('idle');
         } else if (event.error === 'network') {
           setVoiceState('error');
           optionsRef.current.onError?.('Network error during speech recognition. Please check your internet connection.');

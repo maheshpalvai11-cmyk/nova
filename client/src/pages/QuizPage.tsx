@@ -162,14 +162,15 @@ export function QuizPage() {
             </div>
             <input
               id="quiz-topic"
+              name="topic"
               value={topic}
               onChange={(event) => setTopic(event.target.value)}
               maxLength={160}
               placeholder="e.g. HTML Semantics, JavaScript Closures, or Python Lists"
             />
           </div>
-          <Field label="Roadmap lesson (optional)"><select value={roadmapDayId} onChange={(event) => setRoadmapDayId(event.target.value)}><option value="">Any topic</option>{roadmaps?.flatMap((roadmap) => roadmap.days.map((day) => <option value={day.id} key={day.id}>{roadmap.title} · Day {day.dayNumber}: {day.topic}</option>))}</select></Field>
-          <div className="form-grid"><Field label="Difficulty"><select value={difficulty} onChange={(event) => setDifficulty(event.target.value)}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></Field><Field label="Questions"><select value={questionCount} onChange={(event) => setQuestionCount(Number(event.target.value))}><option value={3}>3 questions</option><option value={5}>5 questions</option><option value={10}>10 questions</option></select></Field></div>
+          <Field label="Roadmap lesson (optional)"><select id="quiz-roadmap-day" name="roadmapDayId" value={roadmapDayId} onChange={(event) => setRoadmapDayId(event.target.value)}><option value="">Any topic</option>{roadmaps?.flatMap((roadmap) => roadmap.days.map((day) => <option value={day.id} key={day.id}>{roadmap.title} · Day {day.dayNumber}: {day.topic}</option>))}</select></Field>
+          <div className="form-grid"><Field label="Difficulty"><select id="quiz-difficulty" name="difficulty" value={difficulty} onChange={(event) => setDifficulty(event.target.value)}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></Field><Field label="Questions"><select id="quiz-question-count" name="questionCount" value={questionCount} onChange={(event) => setQuestionCount(Number(event.target.value))}><option value={3}>3 questions</option><option value={5}>5 questions</option><option value={10}>10 questions</option></select></Field></div>
           <Button disabled={busy || (!topic.trim() && !roadmapDayId)}>{busy ? 'Putting it together…' : 'Create my quiz'} <ArrowRight size={16} /></Button>
         </form>
       </Card>

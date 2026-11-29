@@ -290,6 +290,8 @@ export function AssistantPage() {
               <div className="flex items-center gap-1.5 px-2.5 py-1 bg-[#faf4ed] border border-[#eadccd] rounded-lg text-xs">
                 <Globe2 size={13} className="text-muted" />
                 <select
+                  id="voice-language-select"
+                  name="voiceLanguage"
                   value={voice.selectedLanguage}
                   onChange={(e) => voice.setSelectedLanguage(e.target.value as VoiceLanguage)}
                   className="bg-transparent text-xs text-ink font-medium focus:outline-none cursor-pointer"
@@ -368,6 +370,8 @@ export function AssistantPage() {
                     ) : (
                       <div className="flex flex-col gap-2">
                         <textarea
+                          id="pending-transcript-input"
+                          name="pendingTranscript"
                           value={pendingTranscript}
                           onChange={(e) => setPendingTranscript(e.target.value)}
                           rows={2}
@@ -375,8 +379,10 @@ export function AssistantPage() {
                           placeholder="Verify or edit what NOVA heard..."
                         />
                         <div className="flex items-center justify-between gap-2">
-                          <label className="flex items-center gap-1.5 text-[11px] text-muted cursor-pointer select-none">
+                          <label htmlFor="auto-send-toggle" className="flex items-center gap-1.5 text-[11px] text-muted cursor-pointer select-none">
                             <input
+                              id="auto-send-toggle"
+                              name="autoSend"
                               type="checkbox"
                               checked={autoSend}
                               onChange={(e) => setAutoSend(e.target.checked)}
@@ -593,6 +599,8 @@ export function AssistantPage() {
               </button>
 
               <textarea
+                id="chat-composer-textarea"
+                name="chatMessage"
                 value={text}
                 onChange={(event) => setText(event.target.value)}
                 placeholder={

@@ -166,7 +166,7 @@ export function LearnPage() {
         <button className={`learning-tab${custom ? ' active' : ''}`} onClick={() => setCustom(true)}>Explore a topic</button>
         {!custom ? <div className="roadmap-day-picker">
           {!roadmaps?.length ? <EmptyState title="Make a roadmap first"><p>Your roadmap will give you a clear next lesson to open.</p></EmptyState> : <>
-            <Field label="Learning path"><select value={roadmapId} onChange={(event) => { setRoadmapId(event.target.value); setDayId(''); setLesson(null); }}><option value="">Choose a roadmap</option>{roadmaps.map((roadmap) => <option value={roadmap.id} key={roadmap.id}>{roadmap.title}</option>)}</select></Field>
+            <Field label="Learning path"><select id="learn-roadmap-select" name="roadmapId" value={roadmapId} onChange={(event) => { setRoadmapId(event.target.value); setDayId(''); setLesson(null); }}><option value="">Choose a roadmap</option>{roadmaps.map((roadmap) => <option value={roadmap.id} key={roadmap.id}>{roadmap.title}</option>)}</select></Field>
             {selectedRoadmap && <div className="day-picker-list">{days.map((day) => <button key={day.id} className={`day-picker-item${dayId === day.id ? ' active' : ''}`} onClick={() => void loadLesson(day)}><span className="day-picker-number">{String(day.dayNumber).padStart(2, '0')}</span><span><strong>{day.topic}</strong><small>Day {day.dayNumber} · {day.estimatedMinutes} min</small></span><ChevronDown size={16} /></button>)}</div>}
           </>}
         </div> : <form className="custom-lesson-form" onSubmit={createCustomLesson}>
@@ -192,6 +192,7 @@ export function LearnPage() {
             </div>
             <input
               id="custom-topic"
+              name="customTopic"
               required
               maxLength={160}
               value={customTopic}
@@ -199,8 +200,8 @@ export function LearnPage() {
               placeholder="e.g. How Web APIs and WebSockets work"
             />
           </div>
-          <Field label="Time you have"><select value={duration} onChange={(event) => setDuration(Number(event.target.value))}><option value={15}>15 minutes</option><option value={30}>30 minutes</option><option value={45}>45 minutes</option><option value={60}>1 hour</option></select></Field>
-          <Field label="Difficulty"><select value={difficulty} onChange={(event) => setDifficulty(event.target.value)}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></Field>
+          <Field label="Time you have"><select id="custom-duration-select" name="duration" value={duration} onChange={(event) => setDuration(Number(event.target.value))}><option value={15}>15 minutes</option><option value={30}>30 minutes</option><option value={45}>45 minutes</option><option value={60}>1 hour</option></select></Field>
+          <Field label="Difficulty"><select id="custom-difficulty-select" name="difficulty" value={difficulty} onChange={(event) => setDifficulty(event.target.value)}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></Field>
           <Button type="submit" disabled={lessonLoading}>Create my lesson <Sparkles size={16} /></Button>
         </form>}
       </Card>
