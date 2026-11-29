@@ -36,11 +36,18 @@ function GroupChat({ group, onClose }: { group: Group; onClose: () => void }) {
       const clean = spokenText.trim();
       if (clean) {
         setDraft(clean);
-        void sendContentRef.current(clean);
       }
     },
     onError: (errMsg) => setError(errMsg),
   });
+
+  // Stream spoken words directly into the input where we type while voice is on
+  useEffect(() => {
+    if (voice.voiceState === 'listening') {
+      const live = (voice.transcript + ' ' + voice.interimTranscript).trim();
+      if (live) setDraft(live);
+    }
+  }, [voice.voiceState, voice.transcript, voice.interimTranscript]);
 
   const speakRef = useRef(voice.speak);
   speakRef.current = voice.speak;
@@ -120,101 +127,11 @@ function GroupChat({ group, onClose }: { group: Group; onClose: () => void }) {
       </div>
 
       <div className="flex items-center gap-2">
-        {/* Simple Voice Discussion Button: Start Listening / Stop Listening */}
-        <button
-          type="button"
-          onClick={() => {
-            if (voice.voiceState === 'listening') {
-              voice.stopListening();
-              const textToSend = (draft || voice.transcript).trim();
-              if (textToSend) {
-                void sendContent(textToSend);
-                voice.reset();
-              }
-            } else {
-              void voice.startListening();
-            }
-          }}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
-            voice.voiceState === 'listening'
-              ? 'bg-[#790b13] text-[#fff0dc] border-[#790b13] shadow-sm animate-pulse'
-              : 'bg-[#faf4ed] text-ink hover:text-[#790b13] border-[#eadccd]'
-          }`}
-          title={voice.voiceState === 'listening' ? 'Stop Listening & Send' : 'Start Voice Discussion'}
-        >
-          {voice.voiceState === 'listening' ? (
-            <>
-              <Square size={12} fill="currentColor" />
-              <span>Stop Listening</span>
-            </>
-          ) : (
-            <>
-              <Mic size={14} />
-              <span>Voice Discussion</span>
-            </>
-          )}
-        </button>
-
         <span className="chat-online hidden sm:flex"><i /> Group space</span>
       </div>
     </div>
 
     {error && <ErrorState message={error} />}
-
-    {/* Live Voice Discussion: Just Simple Listening and Stopping */}
-    {voice.voiceState === 'listening' && (
-      <div className="p-3 mx-4 my-2 rounded-xl bg-[#faf4ed] border border-[#790b13]/40 flex items-center justify-between gap-3 animate-fadeIn">
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#790b13] animate-ping shrink-0" />
-          <div className="flex items-center gap-1 h-5" aria-hidden="true">
-            {[0.4, 0.9, 0.5, 1.0, 0.7, 0.4].map((m, i) => (
-              <span
-                key={i}
-                className="w-1 bg-[#790b13] rounded-full transition-all duration-150"
-                style={{
-                  height: `${Math.max(25, Math.min(100, voice.audioLevel * 100 * m + 25))}%`,
-                }}
-              />
-            ))}
-          </div>
-          <p className="text-xs text-ink font-medium truncate">
-            {voice.transcript || voice.interimTranscript || (
-              <span className="text-muted italic">Listening... Speak your message now</span>
-            )}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              voice.stopListening();
-              const textToSend = (draft || voice.transcript).trim();
-              if (textToSend) {
-                void sendContent(textToSend);
-                voice.reset();
-              }
-            }}
-            className="px-3 py-1.5 bg-[#790b13] hover:bg-[#8f1019] text-[#fff0dc] text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5"
-            title="Stop listening and send"
-          >
-            <Square size={11} fill="currentColor" />
-            <span>Stop & Send</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              voice.stopListening();
-              voice.reset();
-            }}
-            className="px-2 py-1.5 text-xs text-muted hover:text-ink font-medium rounded-lg"
-            title="Cancel"
-          >
-            Cancel
-          </button>
-        </div>
-      </div>
-    )}
 
     <div className="group-chat-messages">
       {messages.length ? (
@@ -256,18 +173,18 @@ function GroupChat({ group, onClose }: { group: Group; onClose: () => void }) {
         value={draft}
         maxLength={10000}
         onChange={(event) => setDraft(event.target.value)}
-        placeholder="Write a message, or use Voice Chat to discuss directly…"
+        placeholder={
+          voice.voiceState === 'listening'
+            ? 'Listening... Speak now, your words appear here directly…'
+            : 'Write a message, or use voice to speak directly…'
+        }
+        className={voice.voiceState === 'listening' ? 'border-[#790b13] bg-[#fffbf7]' : ''}
       />
       <button
         type="button"
         onClick={() => {
           if (voice.voiceState === 'listening') {
             voice.stopListening();
-            const textToSend = (draft || voice.transcript).trim();
-            if (textToSend) {
-              void sendContent(textToSend);
-              voice.reset();
-            }
           } else {
             void voice.startListening();
           }
@@ -277,13 +194,13 @@ function GroupChat({ group, onClose }: { group: Group; onClose: () => void }) {
             ? 'bg-[#790b13] text-[#fff0dc] border-[#790b13] animate-pulse'
             : 'bg-[#faf4ed] text-ink hover:text-[#790b13] border-[#eadccd]'
         }`}
-        title={voice.voiceState === 'listening' ? 'Stop Listening & Send' : 'Speak with Voice'}
-        aria-label={voice.voiceState === 'listening' ? 'Stop Listening & Send' : 'Speak with Voice'}
+        title={voice.voiceState === 'listening' ? 'Stop Voice Listening' : 'Speak with Voice'}
+        aria-label={voice.voiceState === 'listening' ? 'Stop Voice Listening' : 'Speak with Voice'}
       >
         {voice.voiceState === 'listening' ? (
           <>
             <Square size={12} fill="currentColor" />
-            <span>Stop & Send</span>
+            <span>Stop</span>
           </>
         ) : (
           <>
@@ -314,6 +231,21 @@ export function SkillXPage() {
   const [reviewComment, setReviewComment] = useState('');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
+
+  const searchVoice = useVoiceTutor({
+    autoSubmit: false,
+    onTranscriptComplete: (spoken) => {
+      const clean = spoken.trim();
+      if (clean) setSearch(clean);
+    },
+  });
+
+  useEffect(() => {
+    if (searchVoice.voiceState === 'listening') {
+      const live = (searchVoice.transcript + ' ' + searchVoice.interimTranscript).trim();
+      if (live) setSearch(live);
+    }
+  }, [searchVoice.voiceState, searchVoice.transcript, searchVoice.interimTranscript]);
 
   const filteredStudents = data?.students.filter((student) => student.displayName.toLowerCase().includes(search.toLowerCase()) || student.skills.some((skill) => skill.name.toLowerCase().includes(search.toLowerCase()))) ?? [];
 
@@ -364,7 +296,45 @@ export function SkillXPage() {
     {error && <ErrorState message={error} />}{actionError && <ErrorState message={actionError} />}
     <div className="skillx-banner"><span className="skillx-banner-icon"><UsersRound size={20} /></span><div><strong>Good things happen when we learn together.</strong><p>Be kind, be curious, and share what’s working for you.</p></div><span className="skillx-banner-decoration">✦</span></div>
     <section className="skillx-section">
-      <div className="section-title-row"><div><p className="eyebrow">YOUR NEXT STUDY BUDDY</p><h2>Meet curious learners</h2></div><div className="search-field"><Search size={16} /><input id="skillx-search" name="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search students or skills" /></div></div>
+      <div className="section-title-row">
+        <div>
+          <p className="eyebrow">YOUR NEXT STUDY BUDDY</p>
+          <h2>Meet curious learners</h2>
+        </div>
+        <div className="search-field flex items-center">
+          <Search size={16} />
+          <input
+            id="skillx-search"
+            name="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={
+              searchVoice.voiceState === 'listening'
+                ? 'Listening... Speak student or skill to search'
+                : 'Search students or skills'
+            }
+          />
+          <button
+            type="button"
+            onClick={() => {
+              if (searchVoice.voiceState === 'listening') {
+                searchVoice.stopListening();
+              } else {
+                void searchVoice.startListening();
+              }
+            }}
+            className={`p-1 mr-1 rounded transition-colors ${
+              searchVoice.voiceState === 'listening'
+                ? 'text-[#790b13] animate-pulse font-bold'
+                : 'text-muted hover:text-ink'
+            }`}
+            title={searchVoice.voiceState === 'listening' ? 'Stop voice search' : 'Search with voice'}
+            aria-label={searchVoice.voiceState === 'listening' ? 'Stop voice search' : 'Search with voice'}
+          >
+            {searchVoice.voiceState === 'listening' ? <Square size={13} fill="currentColor" /> : <Mic size={15} />}
+          </button>
+        </div>
+      </div>
       {filteredStudents.length ? <div className="student-grid">{filteredStudents.slice(0, 6).map((student) => {
         const connStatus = connections?.find((c) => c.otherId === student.userId)?.status;
         return <Card className="student-card" key={student.userId}>
