@@ -88,14 +88,6 @@ export function AppLayout() {
 
       <div className="sidebar-bottom">
         <NavLink
-          to="/notifications"
-          className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-          onClick={() => setMobileOpen(false)}
-        >
-          <Bell size={18} strokeWidth={1.8} aria-hidden="true" />
-          <span>Notifications</span>
-        </NavLink>
-        <NavLink
           to="/profile"
           className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
           onClick={() => setMobileOpen(false)}
