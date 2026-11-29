@@ -1,11 +1,12 @@
 import {
   ArrowRight, BookOpen, BookOpenCheck, CalendarDays,
-  Clock3, Compass, Flame, Mic, Sparkles, Target, Trophy,
+  Clock3, Compass, Flame, Mic, Sparkles, Target, Trophy, Volume2, VolumeX,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card, EmptyState, ErrorState, LoadingState, PageHeader, ProgressBar } from '../components/ui';
 import { useAuth } from '../contexts/AuthContext';
 import { useApiData } from '../hooks/useApiData';
+import { useVoiceTutor } from '../hooks/useVoiceTutor';
 
 type Overview = {
   completedLessons: number;
@@ -43,6 +44,23 @@ export function DashboardPage() {
   const { data: resources, loading: resourcesLoading } = useApiData<Resource[]>('/resources');
   const name = (user?.user_metadata.full_name as string | undefined)?.split(' ')[0] ?? 'Engineer';
 
+  const voice = useVoiceTutor({ autoSubmit: false });
+  const isSpeaking = voice.voiceState === 'speaking';
+
+  function playDailyBriefing() {
+    if (isSpeaking) {
+      voice.stopSpeaking();
+    } else {
+      const activeTrack = roadmaps?.find((r) => r.status === 'active') || roadmaps?.[0];
+      const streakDays = overview?.streak ?? 0;
+      const trackMsg = activeTrack
+        ? `On your ${activeTrack.title} track, you have completed ${activeTrack.completedDays || 0} out of ${activeTrack.daysCount || activeTrack.durationDays} days.`
+        : 'You do not have an active roadmap yet. Tap "Talk with NOVA" or create a roadmap to get started!';
+      const briefing = `Welcome back, ${name}! You are currently on an unbroken ${streakDays}-day learning streak. ${trackMsg} Daily deliberate practice builds compound mastery. What would you like to explore today?`;
+      voice.speak(briefing);
+    }
+  }
+
   if (loading) return <LoadingState label="Preparing your active learning dashboard…" />;
 
   return (
@@ -78,13 +96,24 @@ export function DashboardPage() {
               ? 'Continue your sequential modules or verify mental models with a targeted practice quiz.'
               : 'Initialize your first domain track to generate structured micro-lessons and active diagnostics.'}
           </p>
-          <Link
-            className="button button-white"
-            to={roadmaps?.length ? '/learn' : '/roadmaps'}
-          >
-            <span>{roadmaps?.length ? 'Resume Today\'s Lesson' : 'Generate Technical Track'}</span>
-            <ArrowRight size={16} aria-hidden="true" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              className="button button-white"
+              to={roadmaps?.length ? '/learn' : '/roadmaps'}
+            >
+              <span>{roadmaps?.length ? 'Resume Today\'s Lesson' : 'Generate Technical Track'}</span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+            <button
+              type="button"
+              onClick={playDailyBriefing}
+              className="button button-secondary text-xs flex items-center gap-2 bg-[#faf4ed]/90 hover:bg-white text-ink"
+              title="Listen to Today's Audio Briefing"
+            >
+              {isSpeaking ? <VolumeX size={15} /> : <Volume2 size={15} />}
+              <span>{isSpeaking ? 'Stop Briefing' : 'Listen to Daily Briefing'}</span>
+            </button>
+          </div>
         </div>
 
         <div className="welcome-illustration" aria-hidden="true">
@@ -99,6 +128,29 @@ export function DashboardPage() {
             <span>Focus: 45 min/day</span>
           </div>
         </div>
+      </section>
+
+      {/* Prominent Voice Learning Quick Bar */}
+      <section className="p-4 rounded-xl bg-white border border-[#eadccd] shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="w-9 h-9 rounded-xl bg-[#790b13] text-[#fff0dc] flex items-center justify-center shrink-0 shadow-sm">
+            <Mic size={18} className="animate-pulse" />
+          </span>
+          <div>
+            <h3 className="text-sm font-bold text-ink">Voice Learning Enabled Across NOVA</h3>
+            <p className="text-xs text-muted">
+              Speak naturally: <em>"What should I study today?"</em> · <em>"Explain Python loops"</em> · <em>"Give me a quiz on HTML"</em>
+            </p>
+          </div>
+        </div>
+        <Link
+          to="/assistant"
+          className="button button-primary text-xs flex items-center gap-1.5"
+        >
+          <Mic size={14} />
+          <span>Launch Voice Tutor</span>
+          <ArrowRight size={13} />
+        </Link>
       </section>
 
       {/* Tactile Metrics Row */}

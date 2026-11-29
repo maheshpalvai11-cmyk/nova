@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  ArrowUp, Bot, Globe2, Mic,
-  Plus, RotateCcw, Sparkles, Trash2, UserRound, Volume2, VolumeX,
+  ArrowRight, ArrowUp, BookOpen, Bot, Compass, Globe2, Mic,
+  Plus, RotateCcw, Sparkles, Trash2, Trophy, UserRound, Volume2, VolumeX,
 } from 'lucide-react';
 import { Button, Card, ErrorState, LoadingState, PageHeader } from '../components/ui';
 import { api, jsonBody } from '../services/api';
@@ -31,19 +32,33 @@ export function AssistantPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [viewMode, setViewMode] = useState<'voice' | 'text'>('voice');
+  const [autoSend, setAutoSend] = useState(true);
+  const [pendingTranscript, setPendingTranscript] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
 
   // Initialize Voice Tutor Hook
   const voice = useVoiceTutor({
+    autoSubmit: false,
     onTranscriptComplete: (spokenText) => {
-      if (spokenText.trim()) {
-        void executeSend(spokenText.trim(), true);
+      const clean = spokenText.trim();
+      if (clean) {
+        setPendingTranscript(clean);
+        if (autoSend) {
+          void executeSend(clean, true);
+        }
       }
     },
     onError: (errMsg) => {
       setError(errMsg);
     },
   });
+
+  // Keep pendingTranscript in sync while speech recognition is actively accumulating
+  useEffect(() => {
+    if (voice.transcript) {
+      setPendingTranscript(voice.transcript);
+    }
+  }, [voice.transcript]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -327,15 +342,77 @@ export function AssistantPage() {
                   permissionDenied={voice.permissionDenied}
                 />
 
-                {/* Live Speech Recognition Transcript Feedback */}
-                {(voice.interimTranscript || voice.transcript) && (
-                  <div className="w-full max-w-xl mt-3 p-3.5 rounded-xl bg-[#faf4ed] border border-[#eadccd] shadow-inner text-center animate-fadeIn">
-                    <p className="text-xs uppercase tracking-wider text-muted font-bold mb-1">
-                      {voice.voiceState === 'listening' ? 'Hearing you live:' : 'Transcribed Query:'}
-                    </p>
-                    <p className="text-sm font-semibold text-ink">
-                      {voice.transcript} <span className="text-[#790b13] italic">{voice.interimTranscript}</span>
-                    </p>
+                {/* Speech Recognition Transcript & Verification Area */}
+                {(voice.interimTranscript || pendingTranscript || voice.transcript) && (
+                  <div className="w-full max-w-xl mt-3 p-3.5 rounded-xl bg-[#faf4ed] border border-[#eadccd] shadow-inner animate-fadeIn">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-[11px] uppercase tracking-wider text-muted font-bold flex items-center gap-1.5">
+                        {voice.voiceState === 'listening' ? (
+                          <>
+                            <span className="w-2 h-2 rounded-full bg-[#790b13] animate-ping" />
+                            Hearing you live:
+                          </>
+                        ) : (
+                          'Verify / Edit Spoken Query:'
+                        )}
+                      </span>
+                      {voice.voiceState !== 'listening' && (
+                        <span className="text-[10px] text-muted font-medium">Editable before sending</span>
+                      )}
+                    </div>
+
+                    {voice.voiceState === 'listening' ? (
+                      <p className="text-sm font-semibold text-ink text-center py-1">
+                        {voice.transcript} <span className="text-[#790b13] italic">{voice.interimTranscript}</span>
+                      </p>
+                    ) : (
+                      <div className="flex flex-col gap-2">
+                        <textarea
+                          value={pendingTranscript}
+                          onChange={(e) => setPendingTranscript(e.target.value)}
+                          rows={2}
+                          className="w-full p-2 text-xs font-medium text-ink bg-white border border-[#eadccd] rounded-lg focus:outline-none focus:border-[#790b13] resize-none"
+                          placeholder="Verify or edit what NOVA heard..."
+                        />
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="flex items-center gap-1.5 text-[11px] text-muted cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={autoSend}
+                              onChange={(e) => setAutoSend(e.target.checked)}
+                              className="accent-[#790b13]"
+                            />
+                            <span>Auto-send voice queries</span>
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPendingTranscript('');
+                                voice.reset();
+                              }}
+                              className="px-2.5 py-1 text-xs text-muted hover:text-ink font-medium rounded-md hover:bg-[#f4dec6]/50 transition-colors"
+                            >
+                              Clear
+                            </button>
+                            <Button
+                              size="sm"
+                              onClick={() => {
+                                if (pendingTranscript.trim()) {
+                                  void executeSend(pendingTranscript.trim(), true);
+                                  setPendingTranscript('');
+                                  voice.reset();
+                                }
+                              }}
+                              disabled={!pendingTranscript.trim() || busy}
+                            >
+                              <span>Send Spoken Query</span>
+                              <ArrowUp size={14} />
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -371,6 +448,40 @@ export function AssistantPage() {
                       </div>
                       <div className="text-xs text-ink mt-2 leading-relaxed whitespace-pre-wrap max-h-48 overflow-y-auto pr-1">
                         {latestAssistantMessage.content}
+                      </div>
+
+                      {/* Direct Contextual Learning Workflow Actions */}
+                      <div className="flex flex-wrap items-center gap-2 mt-3 pt-2.5 border-t border-[#eadccd]/50">
+                        {latestAssistantMessage.content.toLowerCase().includes('roadmap') && (
+                          <Link
+                            to="/roadmaps"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#790b13] bg-[#faf4ed] hover:bg-[#f4dec6] px-2.5 py-1 rounded-md border border-[#eadccd] transition-colors"
+                          >
+                            <Compass size={13} />
+                            <span>Open Technical Roadmaps</span>
+                            <ArrowRight size={12} />
+                          </Link>
+                        )}
+                        {latestAssistantMessage.content.toLowerCase().includes('quiz') && (
+                          <Link
+                            to="/quizzes"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#790b13] bg-[#faf4ed] hover:bg-[#f4dec6] px-2.5 py-1 rounded-md border border-[#eadccd] transition-colors"
+                          >
+                            <Trophy size={13} />
+                            <span>Launch Practice Quiz</span>
+                            <ArrowRight size={12} />
+                          </Link>
+                        )}
+                        {latestAssistantMessage.content.toLowerCase().includes('lesson') && (
+                          <Link
+                            to="/learn"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#790b13] bg-[#faf4ed] hover:bg-[#f4dec6] px-2.5 py-1 rounded-md border border-[#eadccd] transition-colors"
+                          >
+                            <BookOpen size={13} />
+                            <span>Open Daily Lesson</span>
+                            <ArrowRight size={12} />
+                          </Link>
+                        )}
                       </div>
                     </div>
                   </div>

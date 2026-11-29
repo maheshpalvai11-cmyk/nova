@@ -6,6 +6,7 @@ export type VoiceLanguage = 'en-IN' | 'en-US' | 'hi-IN' | 'te-IN';
 export interface UseVoiceTutorOptions {
   onTranscriptComplete?: (finalTranscript: string) => void;
   onError?: (errorMessage: string) => void;
+  autoSubmit?: boolean;
 }
 
 export function cleanMarkdownForSpeech(markdown: string): string {
@@ -272,7 +273,11 @@ export function useVoiceTutor(options: UseVoiceTutorOptions = {}) {
 
         const finalResult = completeTranscript.trim();
         if (finalResult) {
-          setVoiceState('processing');
+          if (optionsRef.current.autoSubmit !== false) {
+            setVoiceState('processing');
+          } else {
+            setVoiceState('idle');
+          }
           optionsRef.current.onTranscriptComplete?.(finalResult);
         } else {
           setVoiceState('idle');
@@ -334,6 +339,7 @@ export function useVoiceTutor(options: UseVoiceTutorOptions = {}) {
     voiceState,
     setVoiceState,
     transcript,
+    setTranscript,
     interimTranscript,
     audioLevel,
     isMuted,

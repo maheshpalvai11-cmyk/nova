@@ -19,4 +19,23 @@ describe('chat request validation', () => {
       expect(result.data.language).toBe('te-IN');
     }
   });
+
+  it('validates prompt inputs for voice learning intents', () => {
+    const intents = [
+      'Create a seven-day full-stack development roadmap',
+      'Give me a quiz on HTML',
+      'What should I study today?',
+      'I didn\'t understand your previous explanation',
+      'Explain this topic in Telugu',
+    ];
+
+    intents.forEach((message) => {
+      const parsed = chatSchema.safeParse({
+        message,
+        voiceMode: true,
+        language: 'en-IN',
+      });
+      expect(parsed.success).toBe(true);
+    });
+  });
 });

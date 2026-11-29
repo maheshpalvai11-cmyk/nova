@@ -353,6 +353,109 @@ NOVA में आपका स्वागत है।
 क्या आप इस पर कोई उदाहरण या प्रश्न हल करना चाहते हैं?`;
   }
 
+  // Roadmap generation voice requests (e.g. "Create a seven-day full-stack development roadmap" or "15-day Python roadmap")
+  if (/create.*roadmap|roadmap to learn|full-stack.*roadmap|seven-day.*roadmap|15-day.*roadmap/i.test(q)) {
+    const isPython = /python/i.test(q);
+    const duration = /15|fifteen/i.test(q) ? '15-Day' : /7|seven/i.test(q) ? '7-Day' : '14-Day';
+    const topic = isPython ? 'Python Mastery' : 'Full-Stack Development';
+
+    return `### ✦ Recommended ${duration} ${topic} Roadmap
+Here is your structured, day-by-day learning pathway designed for compound retention:
+
+#### Week 1: Foundations & Architecture
+- **Day 1:** ${isPython ? 'Python setup, interactive REPL, and primitive types (int, float, str, bool).' : 'Web fundamentals: HTTP/HTTPS, browser devtools, and modern semantic HTML5 structure.'}
+- **Day 2:** ${isPython ? 'Variables, string interpolation, and logical control flow (if/elif/else).' : 'Modern CSS architecture: Flexbox, CSS Grid layouts, and responsive media queries.'}
+- **Day 3:** ${isPython ? 'Loops in action: for loops, while loops, and range() functions.' : 'Modern JavaScript (ES6+): arrow functions, destructuring, and array methods (map, filter, reduce).'}
+- **Day 4:** ${isPython ? 'Functions, parameters, default arguments, and return values.' : 'Asynchronous JS: Event loop, Promises, and clean async/await error handling.'}
+- **Day 5:** ${isPython ? 'Data structures: Lists, tuples, and dictionary lookups.' : 'Backend architecture: Node.js, Express routing, and RESTful API endpoints.'}
+- **Day 6:** ${isPython ? 'File I/O, context managers (with open), and exception handling.' : 'Relational databases: PostgreSQL schemas, tables, and foreign key relations.'}
+- **Day 7:** ${isPython ? 'Milestone Project 1: Command-line student task manager.' : 'Integration Milestone: Connecting your Express API with a PostgreSQL database.'}
+
+${duration === '15-Day' ? `#### Week 2: Advanced Concepts & Deployment
+- **Day 8:** Object-Oriented Programming (Classes, Methods, and Inheritance).
+- **Day 9:** Modular architecture: Imports, virtual environments, and package managers (pip).
+- **Day 10:** Working with external REST APIs using requests and handling JSON data.
+- **Day 11:** Unit testing: writing test suites with pytest or unittest.
+- **Day 12:** Database connectivity: SQLite/PostgreSQL with an ORM or driver.
+- **Day 13:** Building an interactive web API with FastAPI or Flask.
+- **Day 14:** Best practices: Type hints, docstrings, and performance profiling.
+- **Day 15:** Capstone Deployment: Packaging and launching your complete application.` : ''}
+
+You can also initialize this active track in the **Technical Roadmaps** module to track your daily progress step by step!`;
+  }
+
+  // HTML Quiz voice request (e.g. "Give me a quiz on HTML")
+  if (/quiz on html|html quiz|give me a quiz on html/i.test(q)) {
+    return `### ✦ 5-Question HTML Practice Quiz
+Let's verify your HTML fundamentals! Review the questions below or speak your answers:
+
+1. **Question 1:** What does the HTML acronym stand for?
+   - *(A)* Hyper Text Markup Language *(Correct)*
+   - *(B)* High Tech Modern Language
+   - *(C)* Hyperlink and Text Management Level
+   - *(D)* Home Tool Markup Language
+
+2. **Question 2:** Which HTML5 tag represents the primary self-contained navigation area of a document?
+   - *(A)* \`<menu>\`
+   - *(B)* \`<nav>\` *(Correct)*
+   - *(C)* \`<header>\`
+   - *(D)* \`<aside>\`
+
+3. **Question 3:** What is the correct HTML element for inserting a line break?
+   - *(A)* \`<lb>\`
+   - *(B)* \`<break>\`
+   - *(C)* \`<br>\` *(Correct)*
+   - *(D)* \`<newline>\`
+
+4. **Question 4:** Which attribute specifies an alternate text for an image if the image cannot be displayed?
+   - *(A)* \`title\`
+   - *(B)* \`src\`
+   - *(C)* \`alt\` *(Correct)*
+   - *(D)* \`description\`
+
+5. **Question 5:** Which semantic tag should wrap independent, self-contained content like a blog post or news story?
+   - *(A)* \`<section>\`
+   - *(B)* \`<article>\` *(Correct)*
+   - *(C)* \`<div>\`
+   - *(D)* \`<main>\`
+
+Which question would you like to discuss or verify first?`;
+  }
+
+  // Daily Study Recommendation (e.g. "What should I study today?" or "Start today's lesson")
+  if (/what should i study today|start today's lesson|what to study today|today's lesson/i.test(q)) {
+    return `### ✦ Today's Recommended Study Plan
+Here is your focused learning syllabus for today:
+
+1. **Active Concept Focus (20 minutes):**
+   - Deepen your mental model on **Asynchronous Programming & Control Flow**.
+   - Understand how the event loop processes microtasks (Promises) versus macrotasks (timers).
+2. **Hands-On Code Practice (15 minutes):**
+   - Open your editor and implement a resilient \`fetchWithRetry()\` function with exponential backoff.
+   - Test how it behaves when the network fails or returns HTTP 503.
+3. **Knowledge Diagnostic (10 minutes):**
+   - Take a quick 5-question diagnostic quiz in the **Diagnostic Quizzes** module to benchmark retention.
+
+You can click **Daily Practice** in the navigation to open your sequential lesson for today!`;
+  }
+
+  // Empathetic doubt clarification (e.g. "I didn't understand your previous explanation")
+  if (/didn't understand|did not understand|i don't understand|confused about|too difficult/i.test(q)) {
+    return `### No worries at all! Let's break this down into crystal-clear pieces. ✦
+
+Learning is an iterative process, and stepping back to rebuild the mental model is how true mastery happens.
+
+#### The Big Picture Without Jargon
+Imagine a busy restaurant kitchen:
+1. **The Order Ticket:** This is the input data or function call.
+2. **The Chef's Recipe:** This is the function or algorithm. It executes one instruction at a time.
+3. **The Prepared Meal:** This is the returned result or output.
+
+You don't need to worry about everything at once. Let's tackle just **one specific part**.
+
+Which specific line or idea felt confusing? Tell me and I'll explain it with a fresh, simple analogy!`;
+  }
+
   // Conversational Follow-up: Explain Again
   if (/^(explain again|tell me again|repeat|one more time|explain that again)/i.test(q.trim())) {
     return `### Let's review that together with fresh clarity! ✦

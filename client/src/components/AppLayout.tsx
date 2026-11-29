@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
-  Bell, BookOpen, Bot, ChevronDown, Compass, GraduationCap, LayoutDashboard,
-  Library, LogOut, Menu, Settings2, Sparkles, Trophy, Users,
+  Bell, BookOpen, ChevronDown, Compass, GraduationCap, LayoutDashboard,
+  Library, LogOut, Menu, Mic, Settings2, Sparkles, Trophy, Users,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -14,7 +14,7 @@ const mainLinks = [
 ];
 
 const communityLinks = [
-  { to: '/assistant', label: 'NOVA Voice Tutor', icon: Bot },
+  { to: '/assistant', label: 'NOVA Voice Tutor', icon: Mic },
   { to: '/skillx', label: 'SkillX Community', icon: Users },
   { to: '/progress', label: 'Mastery Metrics', icon: Sparkles },
 ];
@@ -136,7 +136,17 @@ export function AppLayout() {
             <strong>Active Learning Space</strong>
           </div>
 
-          <div className="topbar-actions">
+          <div className="topbar-actions flex items-center gap-2">
+            <NavLink
+              to="/assistant"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#790b13] text-[#fff0dc] text-xs font-semibold hover:bg-[#8c0e17] transition-all shadow-sm"
+              title="Talk with NOVA Voice Tutor"
+              aria-label="Talk with NOVA Voice Tutor"
+            >
+              <Mic size={14} className="animate-pulse" />
+              <span className="hidden sm:inline">Voice Tutor</span>
+            </NavLink>
+
             <NavLink
               className="icon-button notification-button"
               aria-label="View notifications"
