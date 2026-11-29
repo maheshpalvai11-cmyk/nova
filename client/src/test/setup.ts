@@ -131,4 +131,9 @@ if (typeof window !== 'undefined') {
 
   (window as unknown as { AudioContext: unknown }).AudioContext =
     (window as unknown as { AudioContext: unknown }).AudioContext || MockAudioContext;
+
+  // Mock scrollIntoView in jsdom
+  if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
+    Element.prototype.scrollIntoView = () => {};
+  }
 }

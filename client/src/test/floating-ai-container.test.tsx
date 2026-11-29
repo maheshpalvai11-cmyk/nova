@@ -23,7 +23,7 @@ describe('FloatingAIContainer - Parent Container Aspect Ratio and Layout Adaptat
     expect(floatingComp?.classList.contains('floating-ai-container')).toBe(true);
 
     // Verify presence of microphone controls and text input
-    const micButtons = screen.getAllByLabelText(/microphone input|start listening|listening to you/i);
+    const micButtons = screen.getAllByLabelText(/microphone input|start voice conversation/i);
     expect(micButtons.length).toBeGreaterThan(0);
 
     const input = screen.getByLabelText(/select voice language/i);
@@ -98,19 +98,14 @@ describe('FloatingAIContainer - Parent Container Aspect Ratio and Layout Adaptat
     expect(floatingComp?.getAttribute('data-compact')).toBe('true');
   });
 
-  it('allows switching between voice mode and text chat mode seamlessly', async () => {
+  it('allows natural typing and dual voice conversation seamlessly', async () => {
     const { container } = render(
       <div style={{ width: '450px', height: '550px' }}>
-        <FloatingAIContainer initialMode="voice" />
+        <FloatingAIContainer />
       </div>
     );
 
-    // Switch to text mode
-    const textModeBtn = screen.getByLabelText(/switch to text mode/i);
-    act(() => {
-      fireEvent.click(textModeBtn);
-    });
-
+    // Initial state shows welcome message
     expect(screen.getByText(/how can nova assist you\?/i)).toBeTruthy();
 
     // Type in text input
@@ -121,13 +116,14 @@ describe('FloatingAIContainer - Parent Container Aspect Ratio and Layout Adaptat
     });
     expect(input.value).toBe('Explain React hooks');
 
-    // Switch back to voice mode
-    const voiceModeBtn = screen.getByLabelText(/switch to voice mode/i);
+    // Activate ChatGPT-style live voice conversation
+    const voiceModeBtn = screen.getByLabelText(/start voice conversation/i);
     act(() => {
       fireEvent.click(voiceModeBtn);
     });
 
-    expect(screen.getByText(/voice companion ready/i)).toBeTruthy();
+    // Verify voice mode is activated
+    expect(screen.getByText(/dual voice active/i)).toBeTruthy();
   });
 
   it('ensures all interactive form fields include id and name attributes', () => {

@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight, ArrowUp, BookOpen, Bot, Compass, Globe2, Mic,
-  Plus, RotateCcw, Sparkles, Trash2, Trophy, UserRound, Volume2,
+  ArrowRight, ArrowUp, BookOpen, Bot, Compass, Globe2,
+  Mic, Plus, RotateCcw, Sparkles, Square, Trash2, Trophy,
+  UserRound, Volume2,
 } from 'lucide-react';
 import { Button, Card, ErrorState, LoadingState, PageHeader } from '../components/ui';
 import { api, jsonBody } from '../services/api';
 import { useApiData } from '../hooks/useApiData';
 import { useVoiceTutor, type VoiceLanguage } from '../hooks/useVoiceTutor';
-import { VoiceVisualizer } from '../components/VoiceVisualizer';
 
 type Conversation = { id: string; title: string; updatedAt: string };
 type Message = { id: string; role: 'user' | 'assistant'; content: string; createdAt: string };
@@ -18,7 +18,7 @@ const QUICK_PROMPTS = [
   'Explain using a real-life example',
   'Give me a short quiz',
   'Option A: A for loop',
-  'Explain that again simply',
+  'Explain closures in JavaScript',
   'Explain in Telugu (తెలుగు)',
   'Explain in Hindi (हिंदी)',
 ];
@@ -31,20 +31,17 @@ export function AssistantPage() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [viewMode, setViewMode] = useState<'voice' | 'text'>('voice');
   const [pendingTranscript, setPendingTranscript] = useState('');
-  const [showTranscript, setShowTranscript] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  // Initialize Voice Tutor Hook
+  // Initialize Voice Tutor Hook for ChatGPT-style continuous two-way dialogue
   const voice = useVoiceTutor({
     autoSubmit: false,
     continuousMode: true,
     onTranscriptComplete: (spokenText) => {
       const clean = spokenText.trim();
       if (clean) {
-        setPendingTranscript(clean);
-        // In continuous hands-free voice mode or if autoSend is enabled:
+        setPendingTranscript('');
         void executeSend(clean, true);
       }
     },
@@ -56,7 +53,7 @@ export function AssistantPage() {
     },
   });
 
-  // Keep pendingTranscript in sync while speech recognition is actively accumulating
+  // Sync interim speech transcription in real time
   useEffect(() => {
     if (voice.transcript) {
       setPendingTranscript(voice.transcript);
@@ -64,8 +61,8 @@ export function AssistantPage() {
   }, [voice.transcript]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, busy]);
+    bottomRef.current?.scrollIntoView?.({ behavior: 'smooth' });
+  }, [messages, busy, voice.transcript, voice.interimTranscript]);
 
   // Load selected conversation
   useEffect(() => {
@@ -83,7 +80,7 @@ export function AssistantPage() {
     return () => { active = false; };
   }, [selectedId]);
 
-  // Execute chat interaction (from voice or text)
+  // Execute chat interaction with minimal latency
   async function executeSend(messageToSend: string, autoSpeak = false) {
     if (!messageToSend || busy) return;
     setError('');
@@ -105,7 +102,7 @@ export function AssistantPage() {
         body: jsonBody({
           ...(selectedId ? { conversationId: selectedId } : {}),
           message: messageToSend,
-          voiceMode: viewMode === 'voice' || autoSpeak,
+          voiceMode: autoSpeak || voice.isSessionActive,
           language: voice.selectedLanguage,
         }),
       });
@@ -114,8 +111,8 @@ export function AssistantPage() {
       setMessages((items) => [...items.filter((item) => item.id !== optimistic.id), optimistic, result.answer]);
       setRefresh((value) => value + 1);
 
-      // Play audio response naturally if in voice mode or voice autoSpeak enabled
-      if (viewMode === 'voice' || autoSpeak) {
+      // Speak aloud immediately if voice is active or user requested speech
+      if (autoSpeak || voice.isSessionActive) {
         voice.speak(result.answer.content);
       } else {
         voice.setVoiceState('idle');
@@ -134,25 +131,33 @@ export function AssistantPage() {
     event.preventDefault();
     const query = text.trim();
     if (!query) return;
-    void executeSend(query, viewMode === 'voice');
+    void executeSend(query, voice.isSessionActive);
   }
 
-  function handleVoiceMicToggle() {
+  // ChatGPT-style Voice Conversation activator: toggles continuous hands-free dialogue
+  function handleVoiceToggle() {
     setError('');
-    if (voice.voiceState === 'listening') {
-      voice.stopListening();
-      const query = (pendingTranscript || voice.transcript).trim();
-      if (query) {
-        void executeSend(query, true);
-        setPendingTranscript('');
-        voice.reset();
+    if (voice.isSessionActive) {
+      // If voice session is running, clicking toggles or interrupts
+      if (voice.voiceState === 'listening') {
+        const query = (pendingTranscript || voice.transcript).trim();
+        if (query) {
+          voice.stopListening();
+          setPendingTranscript('');
+          void executeSend(query, true);
+        } else {
+          voice.endSession();
+        }
+      } else if (voice.voiceState === 'speaking') {
+        voice.interrupt();
+      } else {
+        voice.endSession();
       }
-    } else if (voice.voiceState === 'speaking') {
-      voice.interrupt();
     } else {
+      // Start full two-way ChatGPT-style continuous voice session
       setPendingTranscript('');
       voice.reset();
-      void voice.startListening();
+      voice.startSession();
     }
   }
 
@@ -175,46 +180,28 @@ export function AssistantPage() {
     }
   }
 
-  // Find latest message exchange for voice spotlight card
   const latestAssistantMessage = [...messages].reverse().find((m) => m.role === 'assistant');
-  const latestUserMessage = [...messages].reverse().find((m) => m.role === 'user');
 
   return (
     <div className="page-stack">
       <PageHeader
         eyebrow="VOICE-FIRST LEARNING COMPANION"
-        title="NOVA Voice AI Tutor"
-        description="Speak naturally into your microphone for instant conceptual breakdowns, step-by-step code guidance, and active oral diagnostics."
+        title="NOVA Conversational Assistant"
+        description="Ask conceptual doubts, discuss architectures, generate custom learning roadmaps, or evaluate code using natural two-way voice or text."
         action={
-          <div className="flex items-center gap-2 bg-[#faf4ed] p-1 rounded-xl border border-[#eadccd]">
+          <div className="flex items-center gap-2">
+            {/* Quick ChatGPT-style Voice Mode Indicator & Activator */}
             <button
-              onClick={() => {
-                setViewMode('voice');
-                setError('');
-              }}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                viewMode === 'voice'
-                  ? 'bg-[#790b13] text-[#fff0dc] shadow-sm'
-                  : 'text-ink hover:text-[#790b13]'
+              onClick={handleVoiceToggle}
+              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shadow-sm ${
+                voice.isSessionActive
+                  ? 'bg-[#790b13] text-[#fff0dc] ring-2 ring-[#790b13]/30 animate-pulse'
+                  : 'bg-[#faf4ed] text-ink hover:text-[#790b13] border border-[#eadccd]'
               }`}
+              title={voice.isSessionActive ? 'Voice active - tap to end' : 'Start live ChatGPT-style Voice Conversation'}
             >
-              <Mic size={14} />
-              <span>Voice Tutor</span>
-            </button>
-            <button
-              onClick={() => {
-                setViewMode('text');
-                voice.stopSpeaking();
-                setError('');
-              }}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                viewMode === 'text'
-                  ? 'bg-[#790b13] text-[#fff0dc] shadow-sm'
-                  : 'text-ink hover:text-[#790b13]'
-              }`}
-            >
-              <Bot size={14} />
-              <span>Text Chat</span>
+              <Mic size={15} />
+              <span>{voice.isSessionActive ? 'Voice Conversation Active' : 'Start Voice Chat'}</span>
             </button>
           </div>
         }
@@ -228,7 +215,7 @@ export function AssistantPage() {
           <div className="conversation-header">
             <div>
               <p className="eyebrow">SAVED SESSIONS</p>
-              <h2>Voice History</h2>
+              <h2>History</h2>
             </div>
             <button
               className="icon-button"
@@ -244,7 +231,7 @@ export function AssistantPage() {
             className="new-chat-button mb-3"
             onClick={() => void newConversation()}
           >
-            <Plus size={15} /> New voice session
+            <Plus size={15} /> New conversation
           </Button>
 
           {historyLoading ? (
@@ -278,13 +265,13 @@ export function AssistantPage() {
               ))}
             </div>
           ) : (
-            <p className="muted-copy">Your voice conversations will appear here automatically.</p>
+            <p className="muted-copy">Your conversations will appear here automatically.</p>
           )}
         </Card>
 
-        {/* Right Main Stage: Voice First Experience or Text Mode */}
+        {/* Right Main Stage: Clean Unified Dual Voice & Text Chat Panel */}
         <Card className="chat-panel flex flex-col justify-between">
-          {/* Top Control Bar: Audio States & Language Selector */}
+          {/* Top Control Bar */}
           <div className="chat-heading flex flex-wrap items-center justify-between gap-3 border-b border-[#eadccd]/70 px-5 py-3">
             <div className="flex items-center gap-3">
               <span className="chat-avatar">
@@ -292,7 +279,7 @@ export function AssistantPage() {
               </span>
               <div>
                 <h2>NOVA Voice Companion</h2>
-                <p>Interactive speech tutor with Gemini reasoning</p>
+                <p>Live dual speech & text with Gemini reasoning</p>
               </div>
             </div>
 
@@ -327,309 +314,197 @@ export function AssistantPage() {
               </button>
 
               <span className="chat-online ml-1 hidden sm:flex">
-                <i /> Ready
+                <i /> {voice.isSessionActive ? 'Voice Live' : 'Ready'}
               </span>
             </div>
           </div>
 
-          {/* MAIN STAGE CONTENT */}
-          {viewMode === 'voice' ? (
-            <div className="voice-stage-wrapper flex-1 flex flex-col justify-between p-4 sm:p-6 overflow-y-auto">
-              {/* Voice Visualizer Stage */}
-              <div className="flex flex-col items-center justify-center pt-2 pb-4">
-                <VoiceVisualizer
-                  state={voice.voiceState}
-                  audioLevel={voice.audioLevel}
-                  onMicClick={handleVoiceMicToggle}
-                  onInterrupt={voice.interrupt}
-                  permissionDenied={voice.permissionDenied}
-                />
-
-                {/* Speech Recognition Transcript & Verification Area */}
-                {(voice.interimTranscript || pendingTranscript || voice.transcript) && (
-                  <div className="w-full max-w-xl mt-3 p-3.5 rounded-xl bg-[#faf4ed] border border-[#eadccd] shadow-inner animate-fadeIn">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[11px] uppercase tracking-wider text-muted font-bold flex items-center gap-1.5">
-                        {voice.voiceState === 'listening' ? (
-                          <>
-                            <span className="w-2 h-2 rounded-full bg-[#790b13] animate-ping" />
-                            Hearing you live:
-                          </>
-                        ) : (
-                          'Your Spoken Question:'
-                        )}
-                      </span>
-                      {voice.voiceState !== 'listening' && (
-                        <span className="text-[10px] text-muted font-medium">Ready to send</span>
-                      )}
-                    </div>
-
-                    {voice.voiceState === 'listening' ? (
-                      <p className="text-sm font-semibold text-ink text-center py-1">
-                        {voice.transcript} <span className="text-[#790b13] italic">{voice.interimTranscript}</span>
-                      </p>
-                    ) : (
-                      <div className="flex flex-col gap-2">
-                        <textarea
-                          id="pending-transcript-input"
-                          name="pendingTranscript"
-                          value={pendingTranscript}
-                          onChange={(e) => setPendingTranscript(e.target.value)}
-                          rows={2}
-                          className="w-full p-2 text-xs font-medium text-ink bg-white border border-[#eadccd] rounded-lg focus:outline-none focus:border-[#790b13] resize-none"
-                          placeholder="Your spoken question..."
-                        />
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPendingTranscript('');
-                              voice.reset();
-                            }}
-                            className="px-2.5 py-1 text-xs text-muted hover:text-ink font-medium rounded-md hover:bg-[#f4dec6]/50 transition-colors"
-                          >
-                            Clear
-                          </button>
-                          <Button
-                            size="sm"
-                            onClick={() => {
-                              if (pendingTranscript.trim()) {
-                                void executeSend(pendingTranscript.trim(), true);
-                                setPendingTranscript('');
-                                voice.reset();
-                              }
-                            }}
-                            disabled={!pendingTranscript.trim() || busy}
-                          >
-                            <span>Send Spoken Query</span>
-                            <ArrowUp size={14} />
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Latest Answer Spotlight (Spoken & Visual Sync) */}
-              {latestAssistantMessage ? (
-                <div className="latest-voice-turn w-full max-w-2xl mx-auto my-2 p-4 rounded-xl bg-white border border-[#eadccd] shadow-sm">
-                  {latestUserMessage && (
-                    <div className="flex items-start gap-2 mb-3 pb-3 border-b border-[#eadccd]/50">
-                      <span className="w-6 h-6 rounded-full bg-[#faf4ed] flex items-center justify-center shrink-0 text-muted">
-                        <UserRound size={13} />
-                      </span>
-                      <div>
-                        <span className="text-[11px] font-bold text-muted uppercase tracking-wider">You asked</span>
-                        <p className="text-xs text-ink font-medium mt-0.5">{latestUserMessage.content}</p>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="flex items-start gap-2.5">
-                    <span className="w-6 h-6 rounded-full bg-[#790b13] text-[#fff0dc] flex items-center justify-center shrink-0">
-                      <Sparkles size={13} />
-                    </span>
-                    <div className="flex-1">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-[#790b13] uppercase tracking-wider">NOVA Tutor Response</span>
-                        {voice.voiceState === 'speaking' && (
-                          <span className="text-[10px] font-semibold text-[#1e6945] flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#1e6945] animate-ping" />
-                            Speaking aloud
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-xs text-ink mt-2 leading-relaxed whitespace-pre-wrap max-h-48 overflow-y-auto pr-1">
-                        {latestAssistantMessage.content}
-                      </div>
-
-                      {/* Direct Contextual Learning Workflow Actions */}
-                      <div className="flex flex-wrap items-center gap-2 mt-3 pt-2.5 border-t border-[#eadccd]/50">
-                        {latestAssistantMessage.content.toLowerCase().includes('roadmap') && (
-                          <Link
-                            to="/roadmaps"
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#790b13] bg-[#faf4ed] hover:bg-[#f4dec6] px-2.5 py-1 rounded-md border border-[#eadccd] transition-colors"
-                          >
-                            <Compass size={13} />
-                            <span>Open Technical Roadmaps</span>
-                            <ArrowRight size={12} />
-                          </Link>
-                        )}
-                        {latestAssistantMessage.content.toLowerCase().includes('quiz') && (
-                          <Link
-                            to="/quizzes"
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#790b13] bg-[#faf4ed] hover:bg-[#f4dec6] px-2.5 py-1 rounded-md border border-[#eadccd] transition-colors"
-                          >
-                            <Trophy size={13} />
-                            <span>Launch Practice Quiz</span>
-                            <ArrowRight size={12} />
-                          </Link>
-                        )}
-                        {latestAssistantMessage.content.toLowerCase().includes('lesson') && (
-                          <Link
-                            to="/learn"
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#790b13] bg-[#faf4ed] hover:bg-[#f4dec6] px-2.5 py-1 rounded-md border border-[#eadccd] transition-colors"
-                          >
-                            <BookOpen size={13} />
-                            <span>Open Daily Lesson</span>
-                            <ArrowRight size={12} />
-                          </Link>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="text-center py-4">
-                  <p className="text-xs text-muted font-medium">
-                    Try speaking any question aloud or select a conversational prompt below:
-                  </p>
-                </div>
-              )}
-
-              {/* Conversational Quick Voice Prompt Chips */}
-              <div className="quick-prompt-chips w-full max-w-2xl mx-auto pt-3">
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  {QUICK_PROMPTS.map((promptText) => (
+          {/* Unified Messages Area */}
+          <div className="chat-messages flex-1 overflow-y-auto p-4 sm:p-5">
+            {!messages.length ? (
+              <div className="chat-welcome">
+                <span className="chat-welcome-icon">
+                  <Bot size={25} />
+                </span>
+                <p className="eyebrow">SOCRATIC VOICE & CHAT</p>
+                <h3>What are you studying today?</h3>
+                <p>Ask for concept explanations, code debugging, or practical exercises using natural voice or text.</p>
+                <div className="suggestion-row mt-4">
+                  {QUICK_PROMPTS.slice(0, 4).map((suggestion) => (
                     <button
-                      key={promptText}
-                      onClick={() => void executeSend(promptText, true)}
-                      disabled={busy || voice.voiceState === 'listening'}
-                      className="px-3 py-1.5 rounded-full bg-[#faf4ed] hover:bg-[#f4dec6] border border-[#eadccd] text-xs font-medium text-ink transition-colors active:scale-95 text-left"
+                      key={suggestion}
+                      onClick={() => void executeSend(suggestion, voice.isSessionActive)}
                     >
-                      ✦ {promptText}
+                      ✦ {suggestion}
                     </button>
                   ))}
                 </div>
               </div>
+            ) : (
+              <div className="message-list">
+                {messages.map((message) => (
+                  <div key={message.id} className={`message-row ${message.role}`}>
+                    <span className="message-avatar">
+                      {message.role === 'assistant' ? <Sparkles size={15} /> : <UserRound size={15} />}
+                    </span>
+                    <div className="message-bubble">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="message-author">
+                          {message.role === 'assistant' ? 'NOVA Voice Tutor' : 'You'}
+                        </span>
+                        {message.role === 'assistant' && (
+                          <button
+                            onClick={() => voice.speak(message.content)}
+                            className="text-muted hover:text-[#790b13] p-1 transition-colors"
+                            title="Speak this response aloud"
+                            aria-label="Speak response aloud"
+                          >
+                            <Volume2 size={13} />
+                          </button>
+                        )}
+                      </div>
+                      <p className="whitespace-pre-wrap">{message.content}</p>
 
-              {/* Full Dialogue Transcript Stream (Shared Context) */}
-              {messages.length > 2 && (
-                <div className="w-full max-w-2xl mx-auto mt-3">
-                  <button
-                    type="button"
-                    onClick={() => setShowTranscript((prev) => !prev)}
-                    className="text-xs font-semibold text-[#790b13] hover:underline flex items-center justify-center gap-1 mx-auto"
-                  >
-                    <span>{showTranscript ? 'Hide full dialogue history' : `View earlier dialogue turns (${messages.length} messages)`}</span>
-                  </button>
-                  {showTranscript && (
-                    <div className="mt-2.5 p-3.5 bg-white border border-[#eadccd] rounded-xl max-h-56 overflow-y-auto space-y-2.5 text-xs text-ink shadow-inner animate-fadeIn">
-                      {messages.map((m) => (
-                        <div key={m.id} className={`p-2.5 rounded-lg ${m.role === 'user' ? 'bg-[#faf4ed] border border-[#eadccd]/50' : 'bg-white border border-[#eadccd]'}`}>
-                          <div className="flex items-center justify-between font-bold text-[11px] text-muted mb-1">
-                            <span className={m.role === 'assistant' ? 'text-[#790b13]' : ''}>{m.role === 'user' ? 'You' : 'NOVA Tutor'}</span>
-                            <span className="font-normal text-[10px]">{new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                          </div>
-                          <p className="whitespace-pre-wrap leading-relaxed">{m.content}</p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Seamless Inline Multimodal Input Composer */}
-              <form
-                onSubmit={handleTextSubmit}
-                className="voice-inline-composer flex items-center gap-2 mt-4 pt-3 border-t border-[#eadccd]/70 w-full max-w-2xl mx-auto"
-              >
-                <input
-                  id="voice-mode-inline-input"
-                  name="inlineMessage"
-                  type="text"
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  placeholder="Or type here at any moment (e.g. Give me a short quiz)..."
-                  className="flex-1 px-3.5 py-2 text-xs text-ink bg-white border border-[#eadccd] rounded-xl focus:outline-none focus:border-[#790b13] shadow-sm"
-                />
-                <Button size="sm" type="submit" disabled={!text.trim() || busy}>
-                  <span>Send</span>
-                  <ArrowUp size={13} />
-                </Button>
-              </form>
-            </div>
-          ) : (
-            /* TEXT CHAT MODE */
-            <div className="chat-messages flex-1 overflow-y-auto p-4 sm:p-5">
-              {!messages.length ? (
-                <div className="chat-welcome">
-                  <span className="chat-welcome-icon">
-                    <Bot size={25} />
-                  </span>
-                  <p className="eyebrow">CONVERSATIONAL REASONING</p>
-                  <h3>What are you studying today?</h3>
-                  <p>Ask for concept explanations, code debugging, or practical exercises.</p>
-                  <div className="suggestion-row mt-4">
-                    {QUICK_PROMPTS.slice(0, 4).map((suggestion) => (
-                      <button key={suggestion} onClick={() => setText(suggestion)}>
-                        {suggestion}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <div className="message-list">
-                  {messages.map((message) => (
-                    <div key={message.id} className={`message-row ${message.role}`}>
-                      <span className="message-avatar">
-                        {message.role === 'assistant' ? <Sparkles size={15} /> : <UserRound size={15} />}
-                      </span>
-                      <div className="message-bubble">
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="message-author">
-                            {message.role === 'assistant' ? 'NOVA Voice Tutor' : 'You'}
-                          </span>
-                          {message.role === 'assistant' && (
-                            <button
-                              onClick={() => voice.speak(message.content)}
-                              className="text-muted hover:text-[#790b13] p-1 transition-colors"
-                              title="Speak this response aloud"
-                              aria-label="Speak response aloud"
+                      {/* Direct Contextual Learning Workflow Actions */}
+                      {message.role === 'assistant' && (
+                        <div className="flex flex-wrap items-center gap-2 mt-2 pt-2 border-t border-[#eadccd]/50">
+                          {message.content.toLowerCase().includes('roadmap') && (
+                            <Link
+                              to="/roadmaps"
+                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#790b13] bg-[#faf4ed] hover:bg-[#f4dec6] px-2.5 py-1 rounded-md border border-[#eadccd] transition-colors"
                             >
-                              <Volume2 size={13} />
-                            </button>
+                              <Compass size={13} />
+                              <span>Open Technical Roadmaps</span>
+                              <ArrowRight size={12} />
+                            </Link>
+                          )}
+                          {message.content.toLowerCase().includes('quiz') && (
+                            <Link
+                              to="/quizzes"
+                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#790b13] bg-[#faf4ed] hover:bg-[#f4dec6] px-2.5 py-1 rounded-md border border-[#eadccd] transition-colors"
+                            >
+                              <Trophy size={13} />
+                              <span>Launch Practice Quiz</span>
+                              <ArrowRight size={12} />
+                            </Link>
+                          )}
+                          {message.content.toLowerCase().includes('lesson') && (
+                            <Link
+                              to="/learn"
+                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#790b13] bg-[#faf4ed] hover:bg-[#f4dec6] px-2.5 py-1 rounded-md border border-[#eadccd] transition-colors"
+                            >
+                              <BookOpen size={13} />
+                              <span>Open Daily Lesson</span>
+                              <ArrowRight size={12} />
+                            </Link>
                           )}
                         </div>
-                        <p className="whitespace-pre-wrap">{message.content}</p>
-                      </div>
+                      )}
                     </div>
-                  ))}
+                  </div>
+                ))}
 
-                  {busy && (
-                    <div className="message-row assistant">
-                      <span className="message-avatar">
-                        <Sparkles size={15} />
-                      </span>
-                      <div className="typing-indicator">
-                        <i />
-                        <i />
-                        <i />
-                      </div>
+                {busy && (
+                  <div className="message-row assistant">
+                    <span className="message-avatar">
+                      <Sparkles size={15} />
+                    </span>
+                    <div className="typing-indicator">
+                      <i />
+                      <i />
+                      <i />
                     </div>
-                  )}
-                  <div ref={bottomRef} />
-                </div>
-              )}
+                  </div>
+                )}
+                <div ref={bottomRef} />
+              </div>
+            )}
+          </div>
+
+          {/* Sleek ChatGPT-style Live Voice Audio Indicator Bar (appears when voice is active or hearing) */}
+          {(voice.isSessionActive || voice.voiceState !== 'idle' || voice.interimTranscript || voice.transcript) && (
+            <div className="px-4 py-2 bg-[#fdfaf5] border-t border-[#eadccd]/80 flex items-center justify-between gap-3 text-xs animate-fadeIn shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                {voice.voiceState === 'listening' ? (
+                  <>
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#790b13] animate-ping shrink-0" />
+                    <span className="font-bold text-[#790b13] shrink-0">Hearing you live:</span>
+                    <span className="truncate text-ink font-medium">
+                      {voice.transcript} <span className="italic text-[#790b13]">{voice.interimTranscript}</span>
+                    </span>
+                  </>
+                ) : voice.voiceState === 'speaking' ? (
+                  <>
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse shrink-0" />
+                    <span className="font-bold text-emerald-800 shrink-0">NOVA speaking aloud</span>
+                    <button
+                      type="button"
+                      onClick={voice.interrupt}
+                      className="ml-2 px-2 py-0.5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-semibold text-[11px] transition-colors flex items-center gap-1"
+                    >
+                      <Square size={10} fill="currentColor" />
+                      <span>Interrupt / Pause</span>
+                    </button>
+                  </>
+                ) : voice.voiceState === 'processing' ? (
+                  <>
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping shrink-0" />
+                    <span className="font-bold text-amber-800">NOVA is thinking…</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="w-2 h-2 rounded-full bg-emerald-600 shrink-0" />
+                    <span className="text-muted font-medium">Voice conversation ready · Speak naturally</span>
+                  </>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                {voice.voiceState === 'listening' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const query = (pendingTranscript || voice.transcript).trim();
+                      if (query) {
+                        voice.stopListening();
+                        setPendingTranscript('');
+                        void executeSend(query, true);
+                      }
+                    }}
+                    disabled={!(pendingTranscript || voice.transcript).trim()}
+                    className="px-2.5 py-1 rounded-md bg-[#790b13] text-[#fff0dc] text-[11px] font-bold hover:bg-[#8f1019] transition-colors disabled:opacity-40"
+                  >
+                    Send Now
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={voice.endSession}
+                  className="px-2 py-1 text-muted hover:text-ink text-[11px] font-semibold rounded-md hover:bg-[#faf4ed]"
+                  title="End voice conversation"
+                >
+                  End Voice
+                </button>
+              </div>
             </div>
           )}
 
-          {/* Bottom Composer Bar (Accessible in both modes for manual typing / fallback) */}
+          {/* Single Unified Bottom Composer Bar (Text + Voice in One) */}
           <form className="chat-composer border-t border-[#eadccd]/70 p-3" onSubmit={handleTextSubmit}>
             <div className="flex items-center gap-2">
+              {/* ChatGPT-style Voice Toggle Button */}
               <button
                 type="button"
-                onClick={handleVoiceMicToggle}
+                onClick={handleVoiceToggle}
                 className={`p-2.5 rounded-xl border transition-all ${
-                  voice.voiceState === 'listening'
-                    ? 'bg-[#790b13] text-[#fff0dc] border-[#790b13] animate-pulse'
+                  voice.isSessionActive
+                    ? 'bg-[#790b13] text-[#fff0dc] border-[#790b13] shadow-md ring-2 ring-[#790b13]/25'
                     : 'bg-[#faf4ed] text-ink hover:text-[#790b13] border-[#eadccd]'
                 }`}
-                title={voice.voiceState === 'listening' ? 'Listening... click to stop' : 'Click to speak'}
-                aria-label="Microphone input"
+                title={voice.isSessionActive ? 'Live Voice active - tap to stop' : 'Tap to start live ChatGPT-style Voice Conversation'}
+                aria-label="Voice conversation button"
               >
-                {voice.voiceState === 'listening' ? <Mic size={18} /> : <Mic size={18} />}
+                <Mic size={18} className={voice.isSessionActive ? 'animate-pulse' : ''} />
               </button>
 
               <textarea
@@ -638,9 +513,9 @@ export function AssistantPage() {
                 value={text}
                 onChange={(event) => setText(event.target.value)}
                 placeholder={
-                  viewMode === 'voice'
-                    ? 'Or type your question here / edit voice transcript…'
-                    : 'Ask your question in English, Hindi, or Telugu…'
+                  voice.isSessionActive
+                    ? 'Speak directly into your mic or type here anytime…'
+                    : 'Ask anything in English, Hindi, or Telugu (or tap mic to speak aloud)…'
                 }
                 rows={1}
                 maxLength={4000}
@@ -662,10 +537,11 @@ export function AssistantPage() {
               </Button>
             </div>
             <div className="composer-footer flex items-center justify-between text-[11px] text-muted px-1 mt-1.5">
-              <span>Press Enter to send · Shift+Enter for new line · Or tap mic to speak</span>
-              {viewMode === 'voice' && (
-                <span className="text-[#790b13] font-medium flex items-center gap-1">
-                  <Sparkles size={11} /> Voice mode active
+              <span>Press Enter to send · Shift+Enter for new line · Tap mic to converse naturally</span>
+              {voice.isSessionActive && (
+                <span className="text-[#790b13] font-semibold flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#790b13] animate-pulse" />
+                  Dual Voice Active
                 </span>
               )}
             </div>
